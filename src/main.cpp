@@ -38,13 +38,12 @@ int main() {
         if (gx >= 0 && gx < kSimWidth && gy >= 0 && gy < kSimHeight) {
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
-                world.setCell(gx, gy, CellType::Sand);
+                world.setCell(gx, gy, CellType::Water);
             }
             else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-                
+                world.setCell(gx, gy, CellType::Sand);
             }
 
-            
         }
 
         UpdateTexture(screenTex, world.getPixels());

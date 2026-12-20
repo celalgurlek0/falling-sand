@@ -1,6 +1,8 @@
 #pragma once
 
 #include "World.hpp"
+#include "Matter.hpp"
+
 #include <cstdint>
 #include <random>
 
@@ -20,6 +22,6 @@ private:
     bool flussToLeft(World& world, int x, int y);
     bool flussToRight(World& world, int x, int y);
 
-    float getDensityForType(CellType type);
+    float getDensity(Matters::Type type);
 };
 

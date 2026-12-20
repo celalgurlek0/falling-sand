@@ -1,5 +1,7 @@
 #include "raylib.h"
 #include "Engine.hpp"
+#include "World.hpp"
+#include "Matter.hpp"
 
 int main() {
     constexpr int kSimWidth = 240;
@@ -39,10 +41,10 @@ int main() {
         if (gx >= 0 && gx < kSimWidth && gy >= 0 && gy < kSimHeight) {
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
-                world.setCell(gx, gy, CellType::Water);
+                world.setCell(gx, gy, Matters::Type::Water);
             }
             else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-                world.setCell(gx, gy, CellType::Sand);
+                world.setCell(gx, gy, Matters::Type::Sand);
             }
 
         }

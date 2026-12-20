@@ -1,18 +1,28 @@
 #pragma once
 
-#include <cstdint>
 #include "raylib.h"
+#include "Matter.hpp"
 
-enum class CellType : uint8_t {
-    Empty,
-    Sand,
-    Stone,
-    Water
-};
+#include <cstdint>
+#include <random>
 
-struct Cell {
-    CellType type = CellType::Empty;
-    Color color = BLACK;
+namespace Cells{
 
-    uint32_t frame = 0;
-};
+    struct Cell {
+        Matters::Type type = Matters::Type::Empty;
+        Color color = BLACK;
+
+        uint32_t frame = 0;
+    };
+
+    inline Cell create(Matters::Type type, std::mt19937& rng) {
+        const Matters::Props& p = Matters::getProps(type);
+
+        Color c = p.palette[0];
+        if (p.colorCount > 1) {
+            std::uniform_int_distribution<size_t> dist(0, p.colorCount - 1);
+            c = p.palette[dist(rng)];
+        }
+        return { type, c, 0 };
+    }
+}

@@ -1,7 +1,5 @@
 #include "raylib.h"
 #include "Engine.hpp"
-#include "World.hpp"
-
 
 int main() {
     constexpr int kSimWidth = 240;
@@ -18,7 +16,7 @@ int main() {
     SetTextureFilter(screenTex, TEXTURE_FILTER_POINT);
     
     World world(kSimWidth, kSimHeight);
-    Engine engine(kSimWidth, kSimHeight);
+    Engine engine;
     
     while (!WindowShouldClose()) {
         if (IsKeyPressed(KEY_ONE)){

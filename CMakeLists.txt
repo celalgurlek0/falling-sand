@@ -20,6 +20,7 @@ FetchContent_MakeAvailable(raylib)
 add_executable(falling_sand
     src/main.cpp
     src/World.cpp
+    src/Engine.cpp
 )
 
 target_link_libraries(falling_sand PRIVATE raylib)

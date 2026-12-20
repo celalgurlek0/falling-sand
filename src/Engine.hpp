@@ -19,9 +19,8 @@ private:
     bool handleParticle(World& world, int x, int y, bool shouldMoveToLeft);
 
     bool handleFluid(World& world, int x, int y, bool shouldMoveToLeft);
-    bool flussToLeft(World& world, int x, int y);
-    bool flussToRight(World& world, int x, int y);
+    bool fluss(World& world, int x, int y, int xDir, int yDir);
 
-    float getDensity(Matters::Type type);
+    bool canSink(Matters::Type self, Matters::Type target);
 };
 

@@ -22,6 +22,7 @@ public:
 
     int getWorldW();
     int getWorldH();
+    bool isInBound(int x, int y);
 
 private:
 

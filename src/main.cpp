@@ -20,13 +20,13 @@ int main() {
     World world(kSimWidth, kSimHeight);
     Engine engine;
     
+    Matters::Type leftHand = Matters::Type::Sand;
+
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_ONE)){
-
-        }
-        if (IsKeyPressed(KEY_TWO)){
-
-        }
+        if (IsKeyPressed(KEY_ONE)) leftHand = Matters::Type::Sand;
+        if (IsKeyPressed(KEY_TWO)) leftHand = Matters::Type::Water;
+        if (IsKeyPressed(KEY_THREE)) leftHand = Matters::Type::Steam;
+        if (IsKeyPressed(KEY_FOUR)) leftHand = Matters::Type::Stone;
         if (IsKeyPressed(KEY_SPACE)){
 
         }
@@ -41,10 +41,10 @@ int main() {
         if (gx >= 0 && gx < kSimWidth && gy >= 0 && gy < kSimHeight) {
 
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)){
-                world.setCell(gx, gy, Matters::Type::Water);
+                world.setCell(gx, gy, leftHand);
             }
             else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-                world.setCell(gx, gy, Matters::Type::Sand);
+                world.setCell(gx, gy, Matters::Type::Empty);
             }
 
         }

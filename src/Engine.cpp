@@ -11,23 +11,24 @@ void Engine::run(World& world) {
             Cells::Cell cell = world.getCell(x, y);
             if (cell.frame == m_frame) continue;
 
-            switch (cell.type) {
-            case Matters::Type::Sand:
+            switch (Matters::getProps(cell.type).phase) {
+            case Matters::Phase::Powder:
                 if (handleGravity(world, x, y)) break;
                 handleParticle(world, x, y, shouldMoveToLeft);
                 break;
 
-            case Matters::Type::Stone:
+            case Matters::Phase::Solid:
                 handleGravity(world, x, y);
                 break;
 
-            case Matters::Type::Water:
+            case Matters::Phase::Liquid:
+            case Matters::Phase::Gas:
                 if (handleGravity(world, x, y)) break;
                 if (handleParticle(world, x, y, shouldMoveToLeft)) break;
                 handleFluid(world, x, y, shouldMoveToLeft);
                 break;
-
-            case Matters::Type::Empty:
+                
+            case Matters::Phase::Empty:
             default:
                 break;
             }
@@ -39,124 +40,109 @@ void Engine::run(World& world) {
 }
 
 bool Engine::handleGravity(World &world, int x, int y){
-    if (y + 1 >= world.getWorldH()) return false;
 
-    Cells::Cell belowCell = world.getCell(x, y + 1);
-    int selfIdx = world.getIndexAt(x, y);
-    int belowIndx = world.getIndexAt(x, y + 1);
+    Cells::Cell self = world.getCell(x, y);
+    int yDir = (Matters::getProps(self.type).phase == Matters::Phase::Gas) ? -1 : +1;
+
+    if (!world.isInBound(x, y + yDir)) return false;
+
+    Cells::Cell belowCell = world.getCell(x, y + yDir);
 
     if (belowCell.type == Matters::Type::Empty) {
-        world.swapCells(selfIdx, belowIndx, m_frame);
+        world.swapCells(x, y, x, y + yDir, m_frame);
+        return true;
+    }   
+
+    if (belowCell.frame != m_frame && canSink(self.type, belowCell.type)) {
+        world.swapCells(x, y, x, y + yDir, m_frame);
         return true;
     }
 
-    if(belowCell.frame >= m_frame) return false;
-
-    if (belowCell.type == Matters::Type::Water) {
-        bool shouldSink = getDensity(world.getCell(x, y).type) > getDensity(Matters::Type::Water);
-        
-        if (shouldSink) {world.swapCells(selfIdx, belowIndx, m_frame); return true;}
-    }
     return false;
 }
 
 bool Engine::handleParticle(World &world, int x, int y, bool shouldMoveToLeft){
-    if (y + 1 >= world.getWorldH()) return false;
 
-    Matters::Type self = world.getCell(x, y).type;
-    float selfDensity = getDensity(self);
-    float waterDensity = getDensity(Matters::Type::Water);
+    Cells::Cell self = world.getCell(x, y);
+    int yDir = (Matters::getProps(self.type).phase == Matters::Phase::Gas) ? -1 : +1;
+    if (!world.isInBound(x, y + yDir)) return false;
 
     bool canMoveToLeft = false, canMoveToRight = false;
     bool canSinkToLeft = false, canSinkToRight = false;
 
     if (x - 1 >= 0) {
-        Cells::Cell left = world.getCell(x - 1, y + 1);
+        Cells::Cell left = world.getCell(x - 1, y + yDir);
         canMoveToLeft = (left.type == Matters::Type::Empty);
-        bool isWaterHandled = left.frame >= m_frame;
-        canSinkToLeft = !isWaterHandled && (left.type == Matters::Type::Water && selfDensity > waterDensity) ;
+
+        if(left.frame != m_frame) canSinkToLeft = canSink(self.type, left.type);
     }
     if (x + 1 < world.getWorldW()) {
-        Cells::Cell right = world.getCell(x + 1, y + 1);
+        Cells::Cell right = world.getCell(x + 1, y + yDir);
         canMoveToRight = (right.type == Matters::Type::Empty);
-        bool isWaterHandled = right.frame >= m_frame;
-        canSinkToRight = !isWaterHandled && (right.type == Matters::Type::Water && selfDensity > waterDensity);
+
+        if(right.frame != m_frame) canSinkToRight = canSink(self.type, right.type);
     }
 
     if (shouldMoveToLeft) {
-        if (canMoveToLeft)  { world.swapCells(x, y, x - 1, y + 1, m_frame); return true; }
-        if (canMoveToRight) { world.swapCells(x, y, x + 1, y + 1, m_frame); return true; }
+        if (canMoveToLeft)  { world.swapCells(x, y, x - 1, y + yDir, m_frame); return true; }
+        if (canMoveToRight) { world.swapCells(x, y, x + 1, y + yDir, m_frame); return true; }
     } else {
-        if (canMoveToRight) { world.swapCells(x, y, x + 1, y + 1, m_frame); return true; }
-        if (canMoveToLeft)  { world.swapCells(x, y, x - 1, y + 1, m_frame); return true; }
+        if (canMoveToRight) { world.swapCells(x, y, x + 1, y + yDir, m_frame); return true; }
+        if (canMoveToLeft)  { world.swapCells(x, y, x - 1, y + yDir, m_frame); return true; }
     }
 
     if (shouldMoveToLeft) {
-        if (canSinkToLeft)  { world.swapCells(x, y, x - 1, y + 1, m_frame); return true; }
-        if (canSinkToRight) { world.swapCells(x, y, x + 1, y + 1, m_frame); return true; }
+        if (canSinkToLeft)  { world.swapCells(x, y, x - 1, y + yDir, m_frame); return true; }
+        if (canSinkToRight) { world.swapCells(x, y, x + 1, y + yDir, m_frame); return true; }
     } else {
-        if (canSinkToRight) { world.swapCells(x, y, x + 1, y + 1, m_frame); return true; }
-        if (canSinkToLeft)  { world.swapCells(x, y, x - 1, y + 1, m_frame); return true; }
+        if (canSinkToRight) { world.swapCells(x, y, x + 1, y + yDir, m_frame); return true; }
+        if (canSinkToLeft)  { world.swapCells(x, y, x - 1, y + yDir, m_frame); return true; }
     }
 
     return false;
 }
 
 bool Engine::handleFluid(World &world, int x, int y, bool shouldMoveToLeft){
-    if (y + 1 >= world.getWorldH()) return false;
+
+    int yDir = (Matters::getProps(world.getCell(x, y).type).phase == Matters::Phase::Gas) ? -1 : +1;
+
+    if (!world.isInBound(x, y + yDir)) return false;
 
     if (shouldMoveToLeft) {
-        if (flussToLeft(world, x, y)) return true;
-        if (flussToRight(world, x, y)) return true;
+        if (fluss(world, x, y, -1, yDir)) return true;
+        if (fluss(world, x, y, +1, yDir)) return true;
     } else {
-        if (flussToRight(world, x, y)) return true;
-        if (flussToLeft(world, x, y)) return true;
+        if (fluss(world, x, y, +1, yDir)) return true;
+        if (fluss(world, x, y, -1, yDir)) return true;
     }
     return false;
 }
 
-bool Engine::flussToLeft(World& world, int x, int y) {
-    int water_chain_end = -1;
-
-    for (int indx = x; indx - 1 >= 0; indx--) {
-        if (world.getCell(indx, y + 1).type == Matters::Type::Water) {
-            water_chain_end = indx;
+bool Engine::fluss(World &world, int x, int y, int xDir, int yDir){
+    int liquidChainEnd = -1;
+    
+    for (int indx = x; world.isInBound(indx + xDir, y + yDir); indx = indx + xDir) {
+        if (world.getCell(indx, y + yDir).type == world.getCell(x, y).type) {
+            liquidChainEnd = indx;
         } else {
             break;
         }
     }
 
-    if (water_chain_end != -1 && world.getCell(water_chain_end - 1, y + 1).type == Matters::Type::Empty) {
-        for (int i = water_chain_end; i <= x; i++) {
-            world.swapCells(i - 1, y + 1, i, y + 1, m_frame);
+    if (liquidChainEnd != -1 && world.getCell(liquidChainEnd + xDir, y + yDir).type == Matters::Type::Empty) {
+        for (int i = liquidChainEnd; i != x - xDir; i = i - xDir) {
+            world.swapCells(i + xDir, y + yDir, i, y + yDir, m_frame);
         }
-        world.swapCells(x, y, x, y + 1, m_frame);
+        world.swapCells(x, y, x, y + yDir, m_frame);
         return true;
     }
     return false;
 }
 
-bool Engine::flussToRight(World& world, int x, int y) {
-    int water_chain_end = -1;
-
-    for (int indx = x; indx + 1 < world.getWorldW(); indx++) {
-        if (world.getCell(indx, y + 1).type == Matters::Type::Water) {
-            water_chain_end = indx;
-        } else {
-            break;
-        }
-    }
-
-    if (water_chain_end != -1 && world.getCell(water_chain_end + 1, y + 1).type == Matters::Type::Empty) {
-        for (int i = water_chain_end; i >= x; i--) {
-            world.swapCells(i + 1, y + 1, i, y + 1, m_frame);
-        }
-        world.swapCells(x, y, x, y + 1, m_frame);
-        return true;
+bool Engine::canSink(Matters::Type self, Matters::Type target){
+    Matters::Props targetProps = Matters::getProps(target);
+    if(targetProps.phase == Matters::Phase::Liquid || targetProps.phase == Matters::Phase::Gas){
+        return targetProps.density < Matters::getProps(self).density;
     }
     return false;
-}
-
-float Engine::getDensity(Matters::Type type){
-    return Matters::getProps(type).density;
 }

@@ -50,12 +50,14 @@ int World::getIndexAt(int x, int y) {
     return y * m_width + x;
 }
 
-int World::getWorldW()
-{
+int World::getWorldW(){
     return m_width;
 }
 
-int World::getWorldH()
-{
+int World::getWorldH(){
     return m_height;
+}
+
+bool World::isInBound(int x, int y){
+    return (x >= 0 && x < m_width) && (y >= 0 && y < m_height);
 }

@@ -29,8 +29,11 @@ void World::swapCells(int i1, int i2, uint32_t frame){
     Cells::Cell c1 = m_grid[i1];
     Cells::Cell c2 = m_grid[i2];
 
-    if(c1.type != Matters::Type::Empty) c1.frame = frame;
-    if(c2.type != Matters::Type::Empty) c2.frame = frame;
+    uint32_t v1 = Matters::getProps(c1.type).viscosity;
+    uint32_t v2 = Matters::getProps(c2.type).viscosity;
+
+    if(c1.type != Matters::Type::Empty) c1.frame = frame + v1;
+    if(c2.type != Matters::Type::Empty) c2.frame = frame + v2;
 
     m_grid[i1] = c2;
     m_pixels[i1] = c2.color;
@@ -61,3 +64,20 @@ int World::getWorldH(){
 bool World::isInBound(int x, int y){
     return (x >= 0 && x < m_width) && (y >= 0 && y < m_height);
 }
+
+void World::reduceCellLife(int x, int y) {
+    int idx = getIndexAt(x, y);
+    Cells::Cell& cell = m_grid[idx];
+    if (cell.life_frame <= 0) return;
+
+    cell.life_frame--;
+    const Matters::Props& props = Matters::getProps(cell.type);
+
+    if (props.phase == Matters::Phase::Gas && props.max_life_frame > 0) {
+        float ratio = static_cast<float>(cell.life_frame) / props.max_life_frame;
+        cell.color.a = static_cast<unsigned char>(170.f * ratio);
+        m_pixels[idx] = cell.color;
+    }
+}
+
+

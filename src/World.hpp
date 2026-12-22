@@ -24,6 +24,8 @@ public:
     int getWorldH();
     bool isInBound(int x, int y);
 
+    void reduceCellLife(int x, int y);
+
 private:
 
     int m_width;

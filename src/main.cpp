@@ -27,6 +27,7 @@ int main() {
         if (IsKeyPressed(KEY_TWO)) leftHand = Matters::Type::Water;
         if (IsKeyPressed(KEY_THREE)) leftHand = Matters::Type::Steam;
         if (IsKeyPressed(KEY_FOUR)) leftHand = Matters::Type::Stone;
+        if (IsKeyPressed(KEY_FIVE)) leftHand = Matters::Type::Lava;
         if (IsKeyPressed(KEY_SPACE)){
 
         }

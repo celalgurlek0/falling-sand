@@ -21,6 +21,7 @@ private:
     bool handleFluid(World& world, int x, int y, bool shouldMoveToLeft);
     bool fluss(World& world, int x, int y, int xDir, int yDir);
 
+    bool effect(World& world, int x1, int y1, int x2, int y2);
     bool canSink(Matters::Type self, Matters::Type target);
 };
 

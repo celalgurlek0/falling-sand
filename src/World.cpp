@@ -1,4 +1,5 @@
 #include "World.hpp"
+#include <cassert>
 
 World::World(int simW, int simH)
     : m_width(simW),
@@ -18,6 +19,11 @@ void World::setCell(int x, int y, Matters::Type type) {
 }
 
 void World::swapCells(int x1, int y1, int x2, int y2, uint32_t frame) {
+    assert(static_cast<size_t>(x1) < m_width && "x1 out of bounds!");
+    assert(static_cast<size_t>(y1) < m_height && "y1 out of bounds!");
+    assert(static_cast<size_t>(x2) < m_width && "x2 out of bounds!");
+    assert(static_cast<size_t>(y2) < m_height && "y2 out of bounds!");
+
     int i1 = getIndexAt(x1, y1);
     int i2 = getIndexAt(x2, y2);
 
@@ -25,6 +31,9 @@ void World::swapCells(int x1, int y1, int x2, int y2, uint32_t frame) {
 }
 
 void World::swapCells(int i1, int i2, uint32_t frame){
+
+    assert(static_cast<size_t>(i1) < m_grid.size() && "i1 out of bounds!");
+    assert(static_cast<size_t>(i2) < m_grid.size() && "i2 out of bounds!");
 
     Cells::Cell c1 = m_grid[i1];
     Cells::Cell c2 = m_grid[i2];
@@ -42,6 +51,9 @@ void World::swapCells(int i1, int i2, uint32_t frame){
 }
 
 const Cells::Cell& World::getCell(int x, int y){
+    assert(static_cast<size_t>(x) < m_width && "x out of bounds!");
+    assert(static_cast<size_t>(y) < m_height && "y out of bounds!");
+
     return m_grid[getIndexAt(x, y)];
 }
 

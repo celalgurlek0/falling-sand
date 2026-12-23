@@ -56,9 +56,10 @@ bool Engine::handleGravity(World &world, int x, int y){
         return true;
     }   
 
-    if (belowCell.frame < m_frame && canSink(self.type, belowCell.type)) {
-        world.swapCells(x, y, x, y + yDir, m_frame);
-        return true;
+    if(effect(world, x, y, x, y + yDir)) return true;
+
+    if (belowCell.frame < m_frame) {
+        if (canSink(self.type, belowCell.type)) {world.swapCells(x, y, x, y + yDir, m_frame); return true;}
     }
 
     return false;
@@ -75,14 +76,14 @@ bool Engine::handleParticle(World &world, int x, int y, bool shouldMoveToLeft){
 
     if (x - 1 >= 0) {
         const Cells::Cell& left = world.getCell(x - 1, y + yDir);
-        canMoveToLeft = (left.type == Matters::Type::Empty);
 
+        canMoveToLeft = (left.type == Matters::Type::Empty);
         if(left.frame < m_frame) canSinkToLeft = canSink(self.type, left.type);
     }
     if (x + 1 < world.getWorldW()) {
         const Cells::Cell& right = world.getCell(x + 1, y + yDir);
-        canMoveToRight = (right.type == Matters::Type::Empty);
 
+        canMoveToRight = (right.type == Matters::Type::Empty);
         if(right.frame < m_frame) canSinkToRight = canSink(self.type, right.type);
     }
 
@@ -93,6 +94,9 @@ bool Engine::handleParticle(World &world, int x, int y, bool shouldMoveToLeft){
         if (canMoveToRight) { world.swapCells(x, y, x + 1, y + yDir, m_frame); return true; }
         if (canMoveToLeft)  { world.swapCells(x, y, x - 1, y + yDir, m_frame); return true; }
     }
+
+    if(effect(world, x, y, x - 1, y + yDir)) return true;
+    if(effect(world, x, y, x + 1, y + yDir)) return true;
 
     if (shouldMoveToLeft) {
         if (canSinkToLeft)  { world.swapCells(x, y, x - 1, y + yDir, m_frame); return true; }
@@ -143,8 +147,38 @@ bool Engine::fluss(World &world, int x, int y, int xDir, int yDir){
     return false;
 }
 
+bool Engine::effect(World &world, int x1, int y1, int x2, int y2){
+    if(!world.isInBound(x1, y1)) return false;
+    if(!world.isInBound(x2, y2)) return false;
+    
+    const Cells::Cell& self = world.getCell(x1, y1);
+    const Cells::Cell& target = world.getCell(x2, y2);
+
+    switch (self.type){
+    case Matters::Type::Water:
+        if(target.type == Matters::Type::Lava) {
+            world.setCell(x2, y2, Matters::Type::Obsidian); 
+            world.setCell(x1, y1, Matters::Type::Steam);
+            return true;
+        }
+        break;
+    case Matters::Type::Lava:
+        if(target.type == Matters::Type::Water) {
+            world.setCell(x2, y2, Matters::Type::Stone);
+            world.setCell(x1, y1, Matters::Type::Steam);
+            return true;
+        }
+        break;
+    default:
+        break;
+    }
+    return false;
+}
+
 bool Engine::canSink(Matters::Type self, Matters::Type target){
     Matters::Props targetProps = Matters::getProps(target);
+    if(Matters::getProps(self).phase == Matters::Phase::Solid) return false;
+
     if(targetProps.phase == Matters::Phase::Liquid || targetProps.phase == Matters::Phase::Gas){
         return targetProps.density < Matters::getProps(self).density;
     }

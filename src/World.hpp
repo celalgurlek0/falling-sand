@@ -13,6 +13,7 @@ public:
     World(int simW, int simH);
     
     void setCell(int x, int y, Matters::Type type);
+    void changeCell(int x, int y, Matters::Type type, uint32_t frame);
     void swapCells(int x1, int y1, int x2, int y2, uint32_t frame);
      void swapCells(int i1, int i2, uint32_t frame);
 
@@ -25,6 +26,7 @@ public:
     bool isInBound(int x, int y);
 
     void reduceCellLife(int x, int y);
+    void handleDeadCell(int x, int y);
 
 private:
 

@@ -18,12 +18,13 @@ namespace Cells{
 
     inline Cell create(Matters::Type type, std::mt19937& rng) {
         const Matters::Props& p = Matters::getProps(type);
+        const Matters::ColorPalette& palette = Matters::getColors(type);
 
-        Color c = p.palette[0];
-        if (p.colorCount > 1) {
-            std::uniform_int_distribution<size_t> dist(0, p.colorCount - 1);
-            c = p.palette[dist(rng)];
+        Color c = palette.colors[0];
+        if (palette.count > 1) {
+            std::uniform_int_distribution<size_t> dist(0, palette.count - 1);
+            c = palette.colors[dist(rng)];
         }
-        return { type, c, p.max_life_frame, 0 };
+        return { type, c, p.lifetime, 0 };
     }
 }

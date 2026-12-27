@@ -5,7 +5,7 @@
 
 namespace Matters {
 
-    enum class Phase : uint8_t { Empty, Solid, Powder, Liquid, Gas, Energy, Count };
+    enum class Phase : uint8_t { Air, Solid, Powder, Liquid, Gas, Energy, Count };
     enum class Type : uint8_t { 
         Empty, 
         Sand, 
@@ -23,15 +23,8 @@ namespace Matters {
         Type target;
     };
 
-    inline constexpr PhaseChange kNoCoolChange{ kNoCool, Type::Count };
-    inline constexpr PhaseChange kNoHeatChange{ kNoHeat, Type::Count };
-
     struct Props {
-        float density;
-        uint32_t viscosity;
         int lifetime;
-
-        Phase phase;
         bool isFlammable;
     };
 
@@ -44,23 +37,50 @@ namespace Matters {
         PhaseChange onHeat;
     };
 
+    struct MechanicalProps {
+        float baseDensity;  // oda sıcaklığında yoğunluk
+        float cohesion;     // yapısal kenetlenme
+        float friction;     // iç sürtünme
+
+        float thermalExpansion; // ısıl genleşme
+
+        uint32_t viscosity; // hareket geçikmesi (frame cinsinden)
+    };
+
     struct ColorPalette {
         std::array<Color, 4> colors;
         size_t count;
     };
 
+    inline constexpr PhaseChange kNoCoolChange{ kNoCool, Type::Count };
+    inline constexpr PhaseChange kNoHeatChange{ kNoHeat, Type::Count };
+
     inline constexpr std::array<Props, static_cast<size_t>(Type::Count)> kTable = {{
-        // dens,  visc, life, phase,         flammable
-        { 0.00f,    0,   -1,  Phase::Empty,  false }, // Empty
-        { 1.40f,    0,   -1,  Phase::Powder, false }, // Sand
-        { 2.50f,    0,   -1,  Phase::Solid,  false }, // Stone
-        { 1.00f,    0,   -1,  Phase::Liquid, false }, // Water
-        { 0.05f,    0,   -1,  Phase::Gas,    false }, // Steam
-        { 2.20f,    2,   -1,  Phase::Liquid, false }, // Lava
-        { 2.60f,    0,   -1,  Phase::Solid,  false }, // Obsidian
-        { 0.08f,    0,  180,  Phase::Gas,    false }, // Smoke
-        { 0.70f,    0,   -1,  Phase::Solid,  true  }, // Wood
-        { 0.02f,    1,   45,  Phase::Energy, false }  // Fire
+        //life, flammable
+        {  -1,   false }, // Empty
+        {  -1,   false }, // Sand
+        {  -1,   false }, // Stone
+        {  -1,   false }, // Water
+        {  -1,   false }, // Steam
+        {  -1,   false }, // Lava
+        {  -1,   false }, // Obsidian
+        { 180,   false }, // Smoke
+        {  -1,   true  }, // Wood
+        {  45,   false }  // Fire
+    }};
+
+    inline constexpr std::array<MechanicalProps, static_cast<size_t>(Type::Count)> kMechanicalTable = {{
+        // density, cohesion, friction, expansion, viscosity
+        {   0.010f,    0.00f,    0.00f,     1.00f,         0 }, // Air
+        {   1.400f,    0.00f,    0.75f,     0.00f,         0 }, // Sand
+        {   2.500f,    1.00f,    1.00f,     0.00f,         0 }, // Stone
+        {   1.000f,    0.00f,    0.00f,     0.15f,         0 }, // Water
+        {   0.006f,    0.00f,    0.00f,     1.00f,         0 }, // Steam
+        {   2.200f,    0.00f,    0.40f,     0.15f,         2 }, // Lava
+        {   2.600f,    1.00f,    1.00f,     0.00f,         0 }, // Obsidian
+        {   0.008f,    0.00f,    0.00f,     1.00f,         0 }, // Smoke
+        {   0.700f,    1.00f,    1.00f,     0.00f,         0 }, // Wood
+        {   0.005f,    0.00f,    0.00f,     1.00f,         0 }  // Fire (geçici)
     }};
 
     inline constexpr std::array<ThermalProps, static_cast<size_t>(Type::Count)> kThermalTable = {{
@@ -93,13 +113,13 @@ namespace Matters {
     inline const Props& getProps(Type type) {
         return kTable[static_cast<size_t>(type)];
     }
-
+    inline const MechanicalProps& getMechanical(Type type) {
+        return kMechanicalTable[static_cast<size_t>(type)];
+    }
     inline const ThermalProps& getThermal(Type type) {
         return kThermalTable[static_cast<size_t>(type)];
     }
-
     inline const ColorPalette& getColors(Type type) {
         return kColorTable[static_cast<size_t>(type)];
     }
-
 }

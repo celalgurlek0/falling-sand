@@ -1,6 +1,5 @@
 #include "World.hpp"
 #include "Painter.hpp"
-#include <cassert>
 
 World::World(int simW, int simH)
     : m_width(simW),
@@ -11,12 +10,12 @@ World::World(int simW, int simH)
 }
 
 void World::setCell(int x, int y, Matters::Type type) {
-    if (x < 0 || x >= m_width || y < 0 || y >= m_height) return;
+    if (!isInBound(x, y)) return;
 
     Cells::Cell newCell = Cells::create(type, m_rng);
 
     m_grid[getIndexAt(x, y)] = newCell;
-    m_pixels[getIndexAt(x, y)] = newCell.color;
+    setPixelColor(x, y);
 }
 
 void World::changeCell(int x, int y, Matters::Type type, uint32_t frame){
@@ -46,10 +45,8 @@ void World::transformCell(int x, int y, Matters::Type type, uint32_t frame){
 }
 
 void World::swapCells(int x1, int y1, int x2, int y2, uint32_t frame) {
-    assert(static_cast<size_t>(x1) < m_width && "x1 out of bounds!");
-    assert(static_cast<size_t>(y1) < m_height && "y1 out of bounds!");
-    assert(static_cast<size_t>(x2) < m_width && "x2 out of bounds!");
-    assert(static_cast<size_t>(y2) < m_height && "y2 out of bounds!");
+    assert(isInBound(x1, y1) && "Coordinates out of bounds!");
+    assert(isInBound(x2, y2) && "Coordinates out of bounds!");
 
     int i1 = getIndexAt(x1, y1);
     int i2 = getIndexAt(x2, y2);
@@ -62,19 +59,14 @@ void World::swapCells(int i1, int i2, uint32_t frame){
     assert(static_cast<size_t>(i1) < m_grid.size() && "i1 out of bounds!");
     assert(static_cast<size_t>(i2) < m_grid.size() && "i2 out of bounds!");
 
-    Cells::Cell c1 = m_grid[i1];
-    Cells::Cell c2 = m_grid[i2];
+    auto& c1 = m_grid[i1];
+    auto& c2 = m_grid[i2];
 
-    uint32_t v1 = Matters::getMechanical(c1.type).viscosity;
-    uint32_t v2 = Matters::getMechanical(c2.type).viscosity;
+    c1.frame = frame + Matters::getMechanical(c1.type).viscosity;
+    c2.frame = frame + Matters::getMechanical(c2.type).viscosity;
 
-    c1.frame = frame + v1;
-    c2.frame = frame + v2;
-
-    m_grid[i1] = c2;
-    m_pixels[i1] = c2.color;
-    m_grid[i2] = c1;
-    m_pixels[i2] = c1.color;
+    std::swap(c1, c2);
+    std::swap(m_pixels[i1], m_pixels[i2]);
 }
 
 void World::addTemp(int x, int y, float temp, uint32_t frame){
@@ -97,33 +89,6 @@ void World::addTemp(int x, int y, float temp, uint32_t frame){
     }
 
     setPixelColor(x, y);
-}
-
-const Cells::Cell& World::getCell(int x, int y){
-    assert(static_cast<size_t>(x) < m_width && "x out of bounds!");
-    assert(static_cast<size_t>(y) < m_height && "y out of bounds!");
-
-    return m_grid[getIndexAt(x, y)];
-}
-
-Color* World::getPixels() {
-    return m_pixels.data();
-}
-
-int World::getIndexAt(int x, int y) {
-    return y * m_width + x;
-}
-
-int World::getWorldW(){
-    return m_width;
-}
-
-int World::getWorldH(){
-    return m_height;
-}
-
-bool World::isInBound(int x, int y){
-    return (x >= 0 && x < m_width) && (y >= 0 && y < m_height);
 }
 
 void World::reduceCellLife(int x, int y) {

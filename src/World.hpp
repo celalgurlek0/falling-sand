@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <random>
 #include <vector>
+#include <cassert>
 
 class World {
 public:
@@ -43,3 +44,30 @@ private:
 
     void setPixelColor(int x, int y);
 };
+
+
+inline const Cells::Cell& World::getCell(int x, int y){
+    assert(isInBound(x, y) && "Coordinates out of bounds!");
+
+    return m_grid[getIndexAt(x, y)];
+}
+
+inline Color* World::getPixels() {
+    return m_pixels.data();
+}
+
+inline int World::getIndexAt(int x, int y) {
+    return y * m_width + x;
+}
+
+inline int World::getWorldW(){
+    return m_width;
+}
+
+inline int World::getWorldH(){
+    return m_height;
+}
+
+inline bool World::isInBound(int x, int y){
+    return (x >= 0 && x < m_width) && (y >= 0 && y < m_height);
+}

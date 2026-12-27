@@ -33,7 +33,7 @@ int main() {
     SetTextureFilter(screenTex, TEXTURE_FILTER_POINT);
     
     World world(kSimWidth, kSimHeight);
-    Engine engine;
+    Engine engine(kSimWidth, kSimHeight);
     
     Matters::Type leftHand = Matters::Type::Sand;
     int brushRadius = 3;

@@ -1,4 +1,5 @@
 #include "World.hpp"
+#include "Painter.hpp"
 #include <cassert>
 
 World::World(int simW, int simH)
@@ -28,7 +29,20 @@ void World::changeCell(int x, int y, Matters::Type type, uint32_t frame){
     newCell.frame = frame + v;
 
     m_grid[getIndexAt(x, y)] = newCell;
-    m_pixels[getIndexAt(x, y)] = newCell.color;
+    setPixelColor(x, y);
+}
+
+void World::transformCell(int x, int y, Matters::Type type, uint32_t frame){
+
+    float temp = m_grid[getIndexAt(x, y)].temp;
+    Cells::Cell newCell = Cells::create(type, m_rng);
+    uint32_t v = Matters::getProps(type).viscosity;
+    
+    newCell.frame = frame + v;
+    newCell.temp = temp;
+
+    m_grid[getIndexAt(x, y)] = newCell;
+    setPixelColor(x, y);
 }
 
 void World::swapCells(int x1, int y1, int x2, int y2, uint32_t frame) {
@@ -51,16 +65,40 @@ void World::swapCells(int i1, int i2, uint32_t frame){
     Cells::Cell c1 = m_grid[i1];
     Cells::Cell c2 = m_grid[i2];
 
+
     uint32_t v1 = Matters::getProps(c1.type).viscosity;
     uint32_t v2 = Matters::getProps(c2.type).viscosity;
 
     if(c1.type != Matters::Type::Empty) c1.frame = frame + v1;
     if(c2.type != Matters::Type::Empty) c2.frame = frame + v2;
+  
 
     m_grid[i1] = c2;
     m_pixels[i1] = c2.color;
     m_grid[i2] = c1;
     m_pixels[i2] = c1.color;
+}
+
+void World::addTemp(int x, int y, float temp, uint32_t frame){
+    int i = getIndexAt(x, y);
+    m_grid[i].temp += temp;
+
+    const Matters::ThermalProps& p = Matters::getThermal(m_grid[i].type);
+
+    if(p.onCool.target != Matters::Type::Count){
+        if(m_grid[i].temp < p.onCool.threshold){
+            transformCell(x, y, p.onCool.target, frame);
+            return;
+        }
+    }
+    if( p.onHeat.target != Matters::Type::Count){
+        if(m_grid[i].temp >= p.onHeat.threshold){
+            transformCell(x, y, p.onHeat.target, frame);
+            return;
+        }
+    }
+
+    setPixelColor(x, y);
 }
 
 const Cells::Cell& World::getCell(int x, int y){
@@ -113,4 +151,17 @@ void World::handleDeadCell(int x, int y){
 
     if(cell.type == Matters::Type::Fire) {setCell(x, y, Matters::Type::Smoke); return;}
     setCell(x, y, Matters::Type::Empty);
+}
+
+void World::setPixelColor(int x, int y) {
+
+    const int idx = getIndexAt(x, y);
+    const Cells::Cell& cell = m_grid[idx];
+
+    if (cell.type == Matters::Type::Empty) {
+        m_pixels[idx] = cell.color;
+        return;
+    }
+
+    m_pixels[idx] = Painter::applyThermalGlow(cell.color, cell.temp);
 }

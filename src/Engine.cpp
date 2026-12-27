@@ -2,13 +2,21 @@
 #include "Cell.hpp"
 #include <iostream>
 
+constexpr float kThermalRate = 0.10f;
+constexpr float kGlobalCoolRatio = 95.f / 100.f;
+constexpr float kRoomTemp = 20.f;
+
+Engine::Engine(int w, int h) : m_deltaTemp(static_cast<size_t>(w) * h, 0.0f)
+{
+}
+
+
 void Engine::run(World& world) {
     bool shouldMoveToLeft = (m_frame % 2 == 0);
     int xStart = !shouldMoveToLeft ? world.getWorldW() - 1 : 0;
     int xDir = xStart == 0 ? 1 : -1;
 
     for (int y = world.getWorldH() - 1; y >= 0; y--) {
-        
         for (int x = xStart; world.isInBound(x, y); x = x + xDir) {
 
             const Cells::Cell& cell = world.getCell(x, y);
@@ -24,7 +32,7 @@ void Engine::run(World& world) {
                 break;
 
             case Matters::Phase::Solid:
-                handleGravity(world, x, y);
+                //handleGravity(world, x, y);
                 break;
 
             case Matters::Phase::Liquid:
@@ -43,6 +51,14 @@ void Engine::run(World& world) {
             }
         }
     }
+
+    m_deltaTemp.assign(m_deltaTemp.size(), 0.0f);
+    for (int y = world.getWorldH() - 1; y >= 0; y--) {
+        for (int x = xStart; world.isInBound(x, y); x = x + xDir) {
+            setDeltaTemp(world, x, y);
+        }
+    }
+    handleDeltaTemp(world);
     m_frame++;
 }
 
@@ -117,8 +133,6 @@ bool Engine::handleFluid(World &world, int x, int y, bool shouldMoveToLeft){
 
     int yDir = (Matters::getProps(world.getCell(x, y).type).phase == Matters::Phase::Gas) ? -1 : +1;
 
-    if (!world.isInBound(x, y + yDir)) return false;
-
     if (shouldMoveToLeft) {
         if (fluss(world, x, y, -1, yDir)) return true;
         if (fluss(world, x, y,  1, yDir)) return true;
@@ -134,24 +148,53 @@ bool Engine::handleFluid(World &world, int x, int y, bool shouldMoveToLeft){
 }
 
 bool Engine::fluss(World &world, int x, int y, int xDir, int yDir){
-    int liquidChainEnd = -1;
-    const Cells::Cell& self = world.getCell(x, y); 
 
-    for (int indx = x; world.isInBound(indx + xDir, y + yDir); indx = indx + xDir) {
-        const Cells::Cell& cell = world.getCell(indx, y + yDir);
+    if (!world.isInBound(x + xDir, y)) return false;
+    if (world.getCell(x + xDir, y).type != Matters::Type::Empty) return false;
 
-        if (cell.type == self.type && cell.frame < m_frame) liquidChainEnd = indx; 
-        else break;
+    Matters::Type selfType = world.getCell(x, y).type;
+    int chainEndX = -1, chainEndY = -1;
 
-    }
-    if (liquidChainEnd != -1 && world.getCell(liquidChainEnd + xDir, y + yDir).type == Matters::Type::Empty) {
-        for (int i = liquidChainEnd; i != x - xDir; i = i - xDir) {
-            world.swapCells(i + xDir, y + yDir, i, y + yDir, m_frame);
+    // 1. Basınç uygulayan sütunu bul
+    for (int xIndx = x; world.isInBound(xIndx, y); xIndx -= xDir) {
+        const Cells::Cell& cell = world.getCell(xIndx, y);
+        if (cell.type != selfType || cell.frame >= m_frame) break;
+
+        for (int yIndx = y - yDir; world.isInBound(xIndx, yIndx); yIndx -= yDir) {
+            const Cells::Cell& vertical = world.getCell(xIndx, yIndx);
+            if (vertical.type == selfType && vertical.frame < m_frame) {
+                chainEndX = xIndx;
+                chainEndY = yIndx;
+            } else {
+                break; // Sıvı sütunu kesildiyse daha derine/yukarıya bakma
+            }
         }
-        world.swapCells(x, y, x, y + yDir, m_frame);
+        if (chainEndX != -1) break;
+    }
+
+    if (chainEndX == -1) return false;
+
+    // 2. Basınç kadar önündeki boşlukları say
+    int rawHeight = std::abs(y - chainEndY); // veya colHeight
+    int pressure = 1 + static_cast<int>(std::sqrt(rawHeight));
+    int count = 0;
+
+    for (int i = xDir; world.isInBound(x + i, y) && std::abs(i) <= pressure; i += xDir) {
+        if (world.getCell(x + i, y).type == Matters::Type::Empty) {
+            count++;
+        } else {
+            break; // Önünde engel varsa daha uzağa itemez
+        }
+    }
+
+    // 3. Hücreyi boşlukların sonuna doğru kaydır
+    if (count != 0) {
+        for (int i = xDir; std::abs(i) <= count; i += xDir) {
+            world.swapCells(x + i - xDir, y, x + i, y, m_frame);
+        }
         return true;
     }
-    
+
     return false;
 }
 
@@ -195,18 +238,9 @@ bool Engine::effect(World &world, int x1, int y1, int x2, int y2){
 
     switch (self.type){
     case Matters::Type::Water:
-        if(target.type == Matters::Type::Lava) {
-            world.changeCell(x2, y2, Matters::Type::Obsidian, m_frame); 
-            world.changeCell(x1, y1, Matters::Type::Steam, m_frame);
-            return true;
-        }
         break;
     case Matters::Type::Lava:
-        if(target.type == Matters::Type::Water) {
-            world.setCell(x2, y2, Matters::Type::Stone);
-            world.setCell(x1, y1, Matters::Type::Steam);
-            return true;
-        }
+
         if(Matters::getProps(target.type).isFlammable) {
             world.changeCell(x2, y2, Matters::Type::Fire, m_frame);
             return false;
@@ -226,4 +260,47 @@ bool Engine::canSink(Matters::Type self, Matters::Type target){
         return targetProps.density < Matters::getProps(self).density;
     }
     return false;
+}
+
+void Engine::setDeltaTemp(World &world, int x, int y){
+    const Cells::Cell& self = world.getCell(x, y);
+    const Matters::ThermalProps& pSelf = Matters::getThermal(self.type);
+
+    if(world.isInBound(x + 1, y)){
+        const Cells::Cell& right = world.getCell(x + 1, y);
+        const Matters::ThermalProps& pRight = Matters::getThermal(right.type);
+
+        float k = std::min(pSelf.conductivity, pRight.conductivity);
+        float Q = k * (right.temp - self.temp) * kThermalRate;
+
+        m_deltaTemp[world.getIndexAt(x + 1, y)] -= Q / pRight.specificHeat;
+        m_deltaTemp[world.getIndexAt(x, y)] +=  Q / pSelf.specificHeat;
+    }
+
+    if(world.isInBound(x, y + 1)){
+        const Cells::Cell& bottom = world.getCell(x, y + 1);
+        const Matters::ThermalProps& pBottom = Matters::getThermal(bottom.type);
+        
+        float k = std::min(pSelf.conductivity, pBottom.conductivity);
+        float Q = k * (bottom.temp - self.temp) * kThermalRate;
+
+        m_deltaTemp[world.getIndexAt(x, y + 1)] -= Q / pBottom.specificHeat;
+        m_deltaTemp[world.getIndexAt(x, y)] += Q / pSelf.specificHeat;
+    }
+}
+
+void Engine::handleDeltaTemp(World &world){
+    for (int y = world.getWorldH() - 1; y >= 0; y--) {
+        for (int x = 0; x < world.getWorldW(); x++) {
+            int i = world.getIndexAt(x, y);
+
+            float deltaTemp = m_deltaTemp[i];
+
+            if(world.getCell(x, y).type == Matters::Type::Empty){
+                deltaTemp += (kRoomTemp - world.getCell(x, y).temp) * kGlobalCoolRatio;
+            }
+
+            world.addTemp(x, y, deltaTemp, m_frame);
+        }
+    }
 }

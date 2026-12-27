@@ -23,6 +23,7 @@ add_executable(falling_sand
     src/Engine.cpp
     src/Cell.hpp
     src/Matter.hpp
+    src/Painter.hpp
 )
 
 target_link_libraries(falling_sand PRIVATE raylib)

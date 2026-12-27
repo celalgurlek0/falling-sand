@@ -6,7 +6,7 @@ World::World(int simW, int simH)
     : m_width(simW),
       m_height(simH),
       m_grid(simW * simH),
-      m_pixels(simW * simH, Matters::getColors(Matters::Type::Empty).colors[0])
+      m_pixels(simW * simH, Matters::getColors(Matters::Type::Air).colors[0])
 {
 }
 
@@ -24,7 +24,7 @@ void World::changeCell(int x, int y, Matters::Type type, uint32_t frame){
     assert(static_cast<size_t>(y) < m_height && "y out of bounds!");
 
     Cells::Cell newCell = Cells::create(type, m_rng);
-    uint32_t v = Matters::getProps(type).viscosity;
+    uint32_t v = Matters::getMechanical(type).viscosity;
     
     newCell.frame = frame + v;
 
@@ -36,7 +36,7 @@ void World::transformCell(int x, int y, Matters::Type type, uint32_t frame){
 
     float temp = m_grid[getIndexAt(x, y)].temp;
     Cells::Cell newCell = Cells::create(type, m_rng);
-    uint32_t v = Matters::getProps(type).viscosity;
+    uint32_t v = Matters::getMechanical(type).viscosity;
     
     newCell.frame = frame + v;
     newCell.temp = temp;
@@ -65,13 +65,11 @@ void World::swapCells(int i1, int i2, uint32_t frame){
     Cells::Cell c1 = m_grid[i1];
     Cells::Cell c2 = m_grid[i2];
 
+    uint32_t v1 = Matters::getMechanical(c1.type).viscosity;
+    uint32_t v2 = Matters::getMechanical(c2.type).viscosity;
 
-    uint32_t v1 = Matters::getProps(c1.type).viscosity;
-    uint32_t v2 = Matters::getProps(c2.type).viscosity;
-
-    if(c1.type != Matters::Type::Empty) c1.frame = frame + v1;
-    if(c2.type != Matters::Type::Empty) c2.frame = frame + v2;
-  
+    c1.frame = frame + v1;
+    c2.frame = frame + v2;
 
     m_grid[i1] = c2;
     m_pixels[i1] = c2.color;
@@ -134,15 +132,6 @@ void World::reduceCellLife(int x, int y) {
     if (cell.life_frame <= 0) return;
 
     cell.life_frame--;
-    const Matters::Props& props = Matters::getProps(cell.type);
-
-    if (props.phase == Matters::Phase::Gas || props.phase == Matters::Phase::Energy) {
-        if (props.lifetime < 0) return;
-
-        float ratio = static_cast<float>(cell.life_frame) / props.lifetime;
-        cell.color.a = static_cast<unsigned char>(170.f * ratio);
-        m_pixels[idx] = cell.color;
-    }
 }
 
 void World::handleDeadCell(int x, int y){
@@ -150,7 +139,7 @@ void World::handleDeadCell(int x, int y){
     if(cell.life_frame != 0) return;
 
     if(cell.type == Matters::Type::Fire) {setCell(x, y, Matters::Type::Smoke); return;}
-    setCell(x, y, Matters::Type::Empty);
+    setCell(x, y, Matters::Type::Air);
 }
 
 void World::setPixelColor(int x, int y) {
@@ -158,7 +147,7 @@ void World::setPixelColor(int x, int y) {
     const int idx = getIndexAt(x, y);
     const Cells::Cell& cell = m_grid[idx];
 
-    if (cell.type == Matters::Type::Empty) {
+    if (cell.type == Matters::Type::Air) {
         m_pixels[idx] = cell.color;
         return;
     }

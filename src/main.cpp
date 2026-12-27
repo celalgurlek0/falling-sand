@@ -44,7 +44,7 @@ int main() {
         if (IsKeyPressed(KEY_THREE)) leftHand = Matters::Type::Fire;
         if (IsKeyPressed(KEY_FOUR))  leftHand = Matters::Type::Sand;
         if (IsKeyPressed(KEY_FIVE))  leftHand = Matters::Type::Water;
-
+        if (IsKeyPressed(KEY_SIX))   leftHand = Matters::Type::Stone;
         const float wheel = GetMouseWheelMove();
         if (wheel != 0.0f) {
             brushRadius = std::clamp(brushRadius + static_cast<int>(wheel), 0, 25);
@@ -61,7 +61,7 @@ int main() {
                 paintCircle(world, gx, gy, brushRadius, leftHand);
             }
             else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-                paintCircle(world, gx, gy, brushRadius, Matters::Type::Empty);
+                paintCircle(world, gx, gy, brushRadius, Matters::Type::Air);
             }
         }
 

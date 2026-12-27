@@ -11,27 +11,22 @@ public:
     void run(World& world);
     Engine(int w, int h);
 
-private:
-    float IGNITION_RATIO = 0.2f;
-    
+private:    
     uint32_t m_frame = 1;
 
     std::vector<float> m_deltaTemp;
-    std::mt19937 m_rng{ std::random_device{}() };
+    std::vector<float> m_pressure;
 
-    bool handleGravity(World& world, int x, int y);
-    bool handleParticle(World& world, int x, int y, bool shouldMoveToLeft);
+    void moveCell(World& world, int x, int y, bool shouldMoveLeft);
+    bool canMoveInto(World& world, int sx, int sy, int tx, int ty);
 
-    bool handleFluid(World& world, int x, int y, bool shouldMoveToLeft);
-    bool fluss(World& world, int x, int y, int xDir, int yDir);
+    bool fluss(World& world, int x, int y, int xDir);
 
-    bool handleEnergy(World& world, int x, int y);
-    bool fire(World& world, int x, int y);
+    void updateDeltaTemp(World& world, int x, int y);
+    void applyDeltaTemp(World& world);
+    void updateVerticalPressure(World& world);
+    void updateHorizontalPressure(World& world, int xDir);
 
-    bool effect(World& world, int x1, int y1, int x2, int y2);
-    bool canSink(Matters::Type self, Matters::Type target);
-
-    void setDeltaTemp(World& world, int x, int y);
-    void handleDeltaTemp(World& world);
+    float getDensity(World& world, int x, int y);
 };
 

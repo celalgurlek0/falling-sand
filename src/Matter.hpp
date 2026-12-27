@@ -5,9 +5,8 @@
 
 namespace Matters {
 
-    enum class Phase : uint8_t { Air, Solid, Powder, Liquid, Gas, Energy, Count };
     enum class Type : uint8_t { 
-        Empty, 
+        Air, 
         Sand, 
         Stone, 
         Water, 

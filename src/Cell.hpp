@@ -9,7 +9,7 @@
 namespace Cells{
 
     struct Cell {
-        Matters::Type type = Matters::Type::Empty;
+        Matters::Type type = Matters::Type::Air;
         Color color = BLACK;
 
         float temp = 20.f;

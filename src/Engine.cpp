@@ -19,7 +19,7 @@ namespace {
     constexpr float kBasePressureLoss     = 0.001f; // sıvılar için temel basınç kaybı
     constexpr float kFrictionPressureLoss = 0.30f; // sürtünme basınç kaybı çarpanı
 
-    constexpr float kPressureEps       = 1e-3f;
+    constexpr float kPressureEps       = 1e-5f;
     constexpr float kDensityEps        = 1e-4f;
     constexpr float kBlockedPressure   = 1e9f;
 }
@@ -105,53 +105,40 @@ bool Engine::canMoveInto(World& world, int sx, int sy, int tx, int ty){
     float targetDens = getDensity(world, tx, ty);
     if(selfDens <= targetDens + kDensityEps) return false;
 
-    bool isFalling = (ty > sy);
     bool canDisplace =  (target.frame < m_frame) || 
-                        (isFalling && (selfDens > kGasDensityLimit) && target.type == Matters::Type::Air);
-
+                        ((selfDens > kGasDensityLimit) && target.type == Matters::Type::Air);
     return canDisplace;
 }
 
 bool Engine::fluss(World &world, int x, int y, int xDir){
-
     if(!canMoveInto(world, x, y, x + xDir, y)) return false;
-    const auto& self = world.getCell(x, y);
-    const auto& selfMech = Matters::getMechanical(self.type);
- 
+
     float selfDens = getDensity(world, x, y);
     float selfPress = m_pressure[world.getIndexAt(x, y)];
     float targetPress = m_pressure[world.getIndexAt(x + xDir, y)];
 
-    int maxStep = 1;
+    // akışkanımız sıvı ise
     if (selfDens >= kGasDensityLimit) {
+        // yüksek basınca doğru akışı reddediyoruz
+        if (selfPress <= targetPress + kPressureEps) return false;
 
-        float excessPress = (selfPress - selfDens) - targetPress;
-        if (excessPress <= 0.05f) return false;
+        // sıvıyı hareket ettirebilecek bir basınç var mı ?
+        float airDens = Matters::getMechanical(Matters::Type::Air).baseDensity;
+        float ownWeight = std::max(0.0f, selfDens - airDens);
+        float baselinePress = (world.getCell(x + xDir, y).type == Matters::Type::Air) ? 0.0f : targetPress;
 
-        float speed = std::sqrt(excessPress) * (1.0f - selfMech.friction);
-        maxStep = std::clamp(static_cast<int>(speed), 1, 5);
+        if ((selfPress - ownWeight) - baselinePress <= 0.05f) return false;
     } else {
         if (selfPress < targetPress - kPressureEps) return false;
-    }
 
-    int bestDist = 0;
-
-    for(int step = 1; step <= maxStep; step++){
-        int targetX = x + (step * xDir);
-        if(!world.isInBound(targetX, y)) break;
-        if(!canMoveInto(world, x, y, targetX, y)) break;
-        bestDist = step;
-        if(world.getCell(targetX, y).type != Matters::Type::Air) break;
+        // Hedef gazın üstünde daha yoğun hava varsa önce dikey yükselmesine izin veriyoruz
+        if (world.isInBound(x + xDir, y - 1) &&
+            canMoveInto(world, x + xDir, y - 1, x + xDir, y)) {
+            return false;
+        }
     }
-
-    if(bestDist != 0){
-        int selfIndx = world.getIndexAt(x, y);
-        int targetIndx = world.getIndexAt(x + bestDist * xDir, y);
-        world.swapCells(selfIndx, targetIndx, m_frame);
-        std::swap(m_pressure[selfIndx], m_pressure[targetIndx]);
-        return true;
-    }
-    return false;
+    world.swapCells(x, y, x + xDir, y, m_frame);
+    return true;
 }
 
 void Engine::updateDeltaTemp(World &world, int x, int y){
@@ -193,6 +180,8 @@ void Engine::applyDeltaTemp(World &world){
 }
 
 void Engine::updateVerticalPressure(World &world){
+    float airDens = Matters::getMechanical(Matters::Type::Air).baseDensity;
+
     for (int y = 0; y < world.getWorldH(); y++) {
         for (int x = 0; x < world.getWorldW(); x++) {
             const auto& cell = world.getCell(x, y);
@@ -204,7 +193,9 @@ void Engine::updateVerticalPressure(World &world){
             float topPress = 0.0f;
             if(world.isInBound(x, y - 1)) topPress = m_pressure[world.getIndexAt(x, y - 1)];
 
-            m_pressure[indx] =  topPress + getDensity(world, x, y);    
+            m_pressure[indx] =  topPress + getDensity(world, x, y);
+            float gaugeWeight = std::max(0.0f, getDensity(world, x, y) - airDens);
+            m_pressure[indx] = topPress + gaugeWeight;     
         }
     }
 }

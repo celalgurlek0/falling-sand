@@ -35,6 +35,8 @@ enum class PaintMode : uint8_t{
     Heat
 };
 
+constexpr int kMaxSimSpeed = 8; 
+
 int main() {
     constexpr int kSimWidth = 240;
     constexpr int kSimHeight = 160;
@@ -56,6 +58,8 @@ int main() {
     PaintMode paintMode = PaintMode::Paint;
     
     int brushRadius = 3;
+    int simSpeed = 1;
+    bool isSimActive = true;
 
     while (!WindowShouldClose()) {
         if (IsKeyPressed(KEY_ONE))   leftHand = Matters::Type::Wood;
@@ -66,12 +70,19 @@ int main() {
 
         if (IsKeyPressed(KEY_E))     paintMode = PaintMode::Heat;
         if (IsKeyPressed(KEY_Q))     paintMode = PaintMode::Paint;
+
+        if (IsKeyPressed(KEY_W)) { if(simSpeed < kMaxSimSpeed) simSpeed++; }
+        if (IsKeyPressed(KEY_S)) { if(simSpeed > 1) simSpeed--; }
+        if (IsKeyPressed(KEY_SPACE)) isSimActive = !isSimActive;
+
         const float wheel = GetMouseWheelMove();
         if (wheel != 0.0f) {
             brushRadius = std::clamp(brushRadius + static_cast<int>(wheel), 0, 25);
         }
 
-        engine.run(world);
+        for (int step = 1; step <= simSpeed; step++){
+            if(isSimActive) engine.run(world);
+        }
 
         const Vector2 mouse = GetMousePosition();
         const int gx = static_cast<int>(mouse.x) / kScale;

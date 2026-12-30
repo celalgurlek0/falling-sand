@@ -16,6 +16,7 @@ namespace Matters {
 
     inline constexpr float kNoCool = -1e9f;
     inline constexpr float kNoHeat =  1e9f;
+    inline constexpr float kNoIgnition =  1e9f;
 
     struct PhaseChange {
         float threshold;
@@ -24,7 +25,6 @@ namespace Matters {
 
     struct Props {
         int lifetime;
-        bool isFlammable;
     };
 
     struct ThermalProps {
@@ -34,6 +34,19 @@ namespace Matters {
 
         PhaseChange onCool;
         PhaseChange onHeat;
+    };
+
+    struct ChemicalProps{
+        float ignitionTemp;
+        float maxFuel;
+        float burnRate;
+
+        float heatOutput;
+        float flameTemp;
+
+        bool isOxidizer;
+        Type byproduct;
+        Type residue;
     };
 
     struct MechanicalProps {
@@ -56,16 +69,16 @@ namespace Matters {
 
     inline constexpr std::array<Props, static_cast<size_t>(Type::Count)> kTable = {{
         //life, flammable
-        {  -1,   false }, // Empty
-        {  -1,   false }, // Sand
-        {  -1,   false }, // Stone
-        {  -1,   false }, // Water
-        {  -1,   false }, // Steam
-        {  -1,   false }, // Lava
-        {  -1,   false }, // Obsidian
-        { 180,   false }, // Smoke
-        {  -1,   true  }, // Wood
-        {  45,   false }  // Fire
+        {  -1}, // Empty
+        {  -1}, // Sand
+        {  -1}, // Stone
+        {  -1}, // Water
+        {  -1}, // Steam
+        {  -1}, // Lava
+        {  -1}, // Obsidian
+        { 180}, // Smoke
+        {  -1}, // Wood
+        {  45}  // Fire
     }};
 
     inline constexpr std::array<MechanicalProps, static_cast<size_t>(Type::Count)> kMechanicalTable = {{
@@ -81,7 +94,6 @@ namespace Matters {
         {   0.700f,    1.00f,    1.00f,     0.00f,         0 }, // Wood
         {   0.005f,    0.00f,    0.00f,     1.00f,         0 }  // Fire (geçici)
     }};
-
     inline constexpr std::array<ThermalProps, static_cast<size_t>(Type::Count)> kThermalTable = {{
         // baseTemp, specHeat,  cond,       onCool,                  onHeat
         {    20.0f,    1.00f,  0.03f,  kNoCoolChange,           kNoHeatChange           }, // Empty 
@@ -91,11 +103,10 @@ namespace Matters {
         {   130.0f,    2.00f,  0.08f,  {   95.0f, Type::Water}, kNoHeatChange           }, // Steam
         {  1200.0f,    1.20f,  0.30f,  {  700.0f, Type::Stone}, kNoHeatChange           }, // Lava
         {    20.0f,    1.00f,  0.35f,  kNoCoolChange,           kNoHeatChange           }, // Obsidian
-        {   250.0f,    1.00f,  0.05f,  kNoCoolChange,           kNoHeatChange           }, // Smoke
-        {    20.0f,    1.70f,  0.04f,  kNoCoolChange,           kNoHeatChange           }, // Wood
+        {   250.0f,    0.80f,  0.05f,  kNoCoolChange,           kNoHeatChange           }, // Smoke
+        {    20.0f,    1.70f,  0.08f,  kNoCoolChange,           kNoHeatChange           }, // Wood
         {   600.0f,    1.00f,  0.20f,  kNoCoolChange,           kNoHeatChange           }  // Fire
     }};
-
     inline constexpr std::array<ColorPalette, static_cast<size_t>(Type::Count)> kColorTable = {{
         { {{ BLACK }}, 1 }, // Empty
         { {{ {218,195,145,255}, {210,185,134,255}, {226,204,155,255}, {202,178,128,255} }}, 4 }, // Sand
@@ -109,6 +120,24 @@ namespace Matters {
         { {{ {255,215, 40,240}, {255,130, 15,235}, {255, 65,  5,225}, {225, 30,  0,210} }}, 4 }  // Fire
     }};
 
+    inline constexpr ChemicalProps kInertChemical{ 
+        kNoIgnition, 0.0f, 0.0f, 0.0f, 0.0f, false, Type::Count, Type::Count 
+    };
+    
+    inline constexpr std::array<ChemicalProps, static_cast<size_t>(Type::Count)> kChemicalTable = {{
+        // ignitionTemp,  maxFuel   burnRate, heatOutput, flameTemp, oxidizer, byproduct,    residue
+        { kNoIgnition,    0.0f,     0.00f,    0.0f,       0.0f,       true,    Type::Count,  Type::Count }, // Air
+        kInertChemical, // Sand
+        kInertChemical, // Stone
+        kInertChemical, // Water
+        kInertChemical, // Steam
+        kInertChemical, // Lava
+        kInertChemical, // Obsidian
+        kInertChemical, // Smoke
+        {      300.0f,    1.0f,     0.005f,   50.0f,      900.0f,    false,  Type::Smoke,  Type::Air   }, // Wood
+        kInertChemical  // Fire 
+    }};
+
     inline const Props& getProps(Type type) {
         return kTable[static_cast<size_t>(type)];
     }
@@ -117,6 +146,9 @@ namespace Matters {
     }
     inline const ThermalProps& getThermal(Type type) {
         return kThermalTable[static_cast<size_t>(type)];
+    }
+    inline const ChemicalProps& getChemical(Type type) {
+        return kChemicalTable[static_cast<size_t>(type)];
     }
     inline const ColorPalette& getColors(Type type) {
         return kColorTable[static_cast<size_t>(type)];

@@ -6,7 +6,7 @@
 #include <utility>
 
 namespace {
-    constexpr float kThermalRate = 0.10f;
+    constexpr float kThermalRate = 0.25f;
     constexpr float kGlobalCoolRatio = 0.02f;
     constexpr float kRoomTemp = 20.f;
     constexpr float kKelvinOffset      = 273.15f;
@@ -51,6 +51,7 @@ void Engine::run(World& world) {
             moveCell(world, x, y, shouldMoveToLeft);     
         }
     }
+    updateCombustion(world);
 
     m_deltaTemp.assign(m_deltaTemp.size(), 0.0f);
     for (int y = world.getWorldH() - 1; y >= 0; y--) {
@@ -193,7 +194,6 @@ void Engine::updateVerticalPressure(World &world){
             float topPress = 0.0f;
             if(world.isInBound(x, y - 1)) topPress = m_pressure[world.getIndexAt(x, y - 1)];
 
-            m_pressure[indx] =  topPress + getDensity(world, x, y);
             float gaugeWeight = std::max(0.0f, getDensity(world, x, y) - airDens);
             m_pressure[indx] = topPress + gaugeWeight;     
         }
@@ -224,6 +224,48 @@ void Engine::updateHorizontalPressure(World &world, int xDir){
             float neighborPress = m_pressure[world.getIndexAt(x - xDir, y)];
             int indx = world.getIndexAt(x, y);
             m_pressure[indx] = std::max(m_pressure[indx], neighborPress - loss);
+        }
+    }
+}
+
+void Engine::updateCombustion(World &world){
+    std::uniform_real_distribution<float> dist(0.0f, 1.0f);
+
+    for (int y = 0; y < world.getWorldH(); y++) {
+        for (int x = 0; x < world.getWorldW(); x++) {
+            const auto& cell = world.getCell(x, y);
+            const auto& chem = Matters::getChemical(cell.type);
+
+            if(cell.fuel <= 0.0f || cell.temp < chem.ignitionTemp) continue;
+            int oxidizerX = -1, oxidizerY = -1;
+
+            auto isOxidizer = [&](int nx, int ny) -> bool{
+                if(!world.isInBound(nx, ny)) return false;
+                const auto& isOxidizer = 
+                    Matters::getChemical(world.getCell(nx, ny).type).isOxidizer;
+                if(isOxidizer) {oxidizerX = nx; oxidizerY = ny; return true;}
+                return false;
+            };
+
+            if(isOxidizer(x, y - 1));
+            else if(isOxidizer(x - 1, y));
+            else if(isOxidizer(x + 1, y));
+            else if(isOxidizer(x, y - 1));
+            else continue;
+
+            world.heatCell(x, y, chem.heatOutput, chem.flameTemp, m_frame);
+
+            if (chem.byproduct != Matters::Type::Count && dist(m_rng) < 0.15f) {
+                world.changeCell(oxidizerX, oxidizerY, chem.byproduct, m_frame);
+                world.heatCell(
+                    oxidizerX, oxidizerY, chem.flameTemp, chem.flameTemp, m_frame
+                );
+            } else {
+                world.heatCell(
+                    oxidizerX, oxidizerY, chem.heatOutput, chem.flameTemp, m_frame
+                );
+            }
+            world.consumeFuel(x, y, chem.burnRate, m_frame);
         }
     }
 }

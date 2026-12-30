@@ -69,26 +69,34 @@ void World::swapCells(int i1, int i2, uint32_t frame){
     std::swap(m_pixels[i1], m_pixels[i2]);
 }
 
-void World::addTemp(int x, int y, float temp, uint32_t frame){
+void World::addTemp(int x, int y, float deltaTemp, uint32_t frame){
     int i = getIndexAt(x, y);
-    m_grid[i].temp += temp;
+    m_grid[i].temp += deltaTemp;
 
-    const Matters::ThermalProps& p = Matters::getThermal(m_grid[i].type);
+    const auto& thermal = Matters::getThermal(m_grid[i].type);
 
-    if(p.onCool.target != Matters::Type::Count){
-        if(m_grid[i].temp < p.onCool.threshold){
-            transformCell(x, y, p.onCool.target, frame);
+    if(thermal.onCool.target != Matters::Type::Count){
+        if(m_grid[i].temp < thermal.onCool.threshold){
+            transformCell(x, y, thermal.onCool.target, frame);
             return;
         }
     }
-    if( p.onHeat.target != Matters::Type::Count){
-        if(m_grid[i].temp >= p.onHeat.threshold){
-            transformCell(x, y, p.onHeat.target, frame);
+    if( thermal.onHeat.target != Matters::Type::Count){
+        if(m_grid[i].temp >= thermal.onHeat.threshold){
+            transformCell(x, y, thermal.onHeat.target, frame);
             return;
         }
     }
 
     setPixelColor(x, y);
+}
+
+void World::heatCell(int x, int y, float deltaTemp, float maxTemp, uint32_t frame) {
+    int i = getIndexAt(x, y);
+    if (m_grid[i].temp >= maxTemp) return;
+
+    float allowed = std::min(deltaTemp, maxTemp - m_grid[i].temp);
+    addTemp(x, y, allowed, frame);
 }
 
 void World::reduceCellLife(int x, int y) {
@@ -97,6 +105,18 @@ void World::reduceCellLife(int x, int y) {
     if (cell.life_frame <= 0) return;
 
     cell.life_frame--;
+}
+
+void World::consumeFuel(int x, int y, float deltaFuel, uint32_t frame){
+    int idx = getIndexAt(x, y);
+    Cells::Cell& cell = m_grid[idx];
+
+    cell.fuel = std::max(0.0f, cell.fuel - deltaFuel);
+    if (cell.fuel <= 0) {
+        const auto& chem = Matters::getChemical(cell.type);
+        if(chem.residue != Matters::Type::Count) 
+            transformCell(x, y, chem.residue, frame);
+    }
 }
 
 void World::handleDeadCell(int x, int y){

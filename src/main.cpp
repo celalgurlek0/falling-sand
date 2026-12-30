@@ -4,7 +4,6 @@
 #include "Matter.hpp"
 #include <algorithm> 
 
-// Dairesel fırça çizim yardımcısı
 void paintCircle(World& world, int cx, int cy, int radius, Matters::Type type) {
     for (int dy = -radius; dy <= radius; dy++) {
         for (int dx = -radius; dx <= radius; dx++) {
@@ -17,6 +16,24 @@ void paintCircle(World& world, int cx, int cy, int radius, Matters::Type type) {
         }
     }
 }
+void heatCircle(World& world, int cx, int cy, int radius, uint32_t frame) {
+    for (int dy = -radius; dy <= radius; dy++) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            if (dx * dx + dy * dy <= radius * radius) {
+                int nx = cx + dx;
+                int ny = cy + dy;
+                if (world.isInBound(nx, ny)) 
+                    world.heatCell(nx, ny, 80.f, 1200.f, frame);
+            }
+        }
+    }
+}
+
+enum class PaintMode : uint8_t{
+    Paint,
+    Erase,
+    Heat
+};
 
 int main() {
     constexpr int kSimWidth = 240;
@@ -36,15 +53,19 @@ int main() {
     Engine engine(kSimWidth, kSimHeight);
     
     Matters::Type leftHand = Matters::Type::Sand;
+    PaintMode paintMode = PaintMode::Paint;
+    
     int brushRadius = 3;
 
     while (!WindowShouldClose()) {
         if (IsKeyPressed(KEY_ONE))   leftHand = Matters::Type::Wood;
-        if (IsKeyPressed(KEY_TWO))   leftHand = Matters::Type::Lava;
-        if (IsKeyPressed(KEY_THREE)) leftHand = Matters::Type::Fire;
-        if (IsKeyPressed(KEY_FOUR))  leftHand = Matters::Type::Sand;
-        if (IsKeyPressed(KEY_FIVE))  leftHand = Matters::Type::Water;
-        if (IsKeyPressed(KEY_SIX))   leftHand = Matters::Type::Stone;
+        if (IsKeyPressed(KEY_TWO))   leftHand = Matters::Type::Sand;
+        if (IsKeyPressed(KEY_THREE)) leftHand = Matters::Type::Water;
+        if (IsKeyPressed(KEY_FOUR))  leftHand = Matters::Type::Lava;
+        if (IsKeyPressed(KEY_FIVE))  leftHand = Matters::Type::Stone;
+
+        if (IsKeyPressed(KEY_E))     paintMode = PaintMode::Heat;
+        if (IsKeyPressed(KEY_Q))     paintMode = PaintMode::Paint;
         const float wheel = GetMouseWheelMove();
         if (wheel != 0.0f) {
             brushRadius = std::clamp(brushRadius + static_cast<int>(wheel), 0, 25);
@@ -58,7 +79,16 @@ int main() {
 
         if (world.isInBound(gx, gy)) {
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-                paintCircle(world, gx, gy, brushRadius, leftHand);
+                switch (paintMode){
+                case PaintMode::Paint:
+                    paintCircle(world, gx, gy, brushRadius, leftHand);
+                    break;
+                case PaintMode::Heat:
+                    heatCircle(world, gx, gy, brushRadius, engine.getFrame());
+                    break;
+                default:
+                    break;
+                }
             }
             else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
                 paintCircle(world, gx, gy, brushRadius, Matters::Type::Air);

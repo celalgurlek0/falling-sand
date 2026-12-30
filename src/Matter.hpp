@@ -68,8 +68,8 @@ namespace Matters {
     inline constexpr PhaseChange kNoHeatChange{ kNoHeat, Type::Count };
 
     inline constexpr std::array<Props, static_cast<size_t>(Type::Count)> kTable = {{
-        //life, flammable
-        {  -1}, // Empty
+        // life
+        {  -1}, // Air
         {  -1}, // Sand
         {  -1}, // Stone
         {  -1}, // Water
@@ -87,25 +87,25 @@ namespace Matters {
         {   2.500f,    1.00f,    1.00f,     0.00f,         0 }, // Stone
         {   1.000f,    0.00f,    0.00f,     0.15f,         0 }, // Water
         {   0.006f,    0.00f,    0.00f,     1.00f,         0 }, // Steam
-        {   2.200f,    0.00f,    0.40f,     0.15f,         2 }, // Lava
+        {   2.200f,    0.00f,    0.35f,     0.15f,         1 }, // Lava
         {   2.600f,    1.00f,    1.00f,     0.00f,         0 }, // Obsidian
         {   0.008f,    0.00f,    0.00f,     1.00f,         0 }, // Smoke
         {   0.700f,    1.00f,    1.00f,     0.00f,         0 }, // Wood
     }};
     inline constexpr std::array<ThermalProps, static_cast<size_t>(Type::Count)> kThermalTable = {{
-        // baseTemp, specHeat,  cond,       onCool,                  onHeat
-        {    20.0f,    1.00f,  0.03f,  kNoCoolChange,           kNoHeatChange           }, // Empty 
-        {    20.0f,    0.80f,  0.15f,  kNoCoolChange,           kNoHeatChange           }, // Sand
-        {    20.0f,    0.90f,  0.25f,  kNoCoolChange,           { 1000.0f, Type::Lava } }, // Stone
-        {    20.0f,    4.20f,  0.15f,  kNoCoolChange,           {  100.0f, Type::Steam} }, // Water
-        {   130.0f,    2.00f,  0.08f,  {   95.0f, Type::Water}, kNoHeatChange           }, // Steam
-        {  1200.0f,    1.20f,  0.30f,  {  700.0f, Type::Stone}, kNoHeatChange           }, // Lava
-        {    20.0f,    1.00f,  0.35f,  kNoCoolChange,           kNoHeatChange           }, // Obsidian
-        {   250.0f,    0.80f,  0.05f,  kNoCoolChange,           kNoHeatChange           }, // Smoke
-        {    20.0f,    1.70f,  0.08f,  kNoCoolChange,           kNoHeatChange           }, // Wood
+        // baseTemp, volHeatCap, cond,     onCool,                    onHeat
+        {    20.0f,     0.35f,  0.005f, kNoCoolChange,             kNoHeatChange             }, // Air
+        {    20.0f,     1.10f,  0.180f, kNoCoolChange,             kNoHeatChange             }, // Sand
+        {    20.0f,     2.20f,  0.280f, kNoCoolChange,             { 1150.0f, Type::Lava  }  }, // Stone
+        {    20.0f,     4.20f,  0.250f, kNoCoolChange,             {  100.0f, Type::Steam }  }, // Water
+        {   120.0f,     1.40f,  0.060f, {   88.0f, Type::Water },  kNoHeatChange             }, // Steam
+        {  1120.0f,     2.80f,  0.350f, {  580.0f, Type::Stone },  kNoHeatChange             }, // Lava
+        {    20.0f,     2.40f,  0.320f, kNoCoolChange,             { 1250.0f, Type::Lava  }  }, // Obsidian
+        {   250.0f,     0.18f,  0.040f, kNoCoolChange,             kNoHeatChange             }, // Smoke
+        {    20.0f,     1.10f,  0.240f, kNoCoolChange,             kNoHeatChange             }, // Wood
     }};
     inline constexpr std::array<ColorPalette, static_cast<size_t>(Type::Count)> kColorTable = {{
-        { {{ BLACK }}, 1 }, // Empty
+        { {{ BLACK }}, 1 }, // Air
         { {{ {218,195,145,255}, {210,185,134,255}, {226,204,155,255}, {202,178,128,255} }}, 4 }, // Sand
         { {{ {128,128,128,255}, {118,120,124,255}, {138,138,136,255}, {108,110,114,255} }}, 4 }, // Stone
         { {{ { 41,144,215,255}, { 36,138,210,255}, { 46,150,220,255} }}, 3 }, // Water
@@ -122,7 +122,7 @@ namespace Matters {
     
     inline constexpr std::array<ChemicalProps, static_cast<size_t>(Type::Count)> kChemicalTable = {{
         // ignitionTemp,  maxFuel   burnRate, heatOutput, flameTemp, oxidizer, byproduct,    residue
-        { kNoIgnition,    0.0f,     0.00f,    0.0f,       0.0f,       true,    Type::Count,  Type::Count }, // Air
+        { kNoIgnition,    0.0f,     0.000f,   0.0f,       0.0f,       true,    Type::Count,  Type::Count }, // Air
         kInertChemical, // Sand
         kInertChemical, // Stone
         kInertChemical, // Water
@@ -130,7 +130,7 @@ namespace Matters {
         kInertChemical, // Lava
         kInertChemical, // Obsidian
         kInertChemical, // Smoke
-        {      300.0f,    1.0f,     0.005f,   50.0f,      900.0f,    false,  Type::Smoke,  Type::Air   }, // Wood
+        {      220.0f,    1.0f,     0.022f,   70.0f,      950.0f,    false,    Type::Smoke,  Type::Air   }, // Wood
     }};
 
     inline const Props& getProps(Type type) {

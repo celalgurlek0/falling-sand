@@ -7,7 +7,7 @@
 
 namespace {
     constexpr float kThermalRate = 0.25f;
-    constexpr float kGlobalCoolRatio = 0.02f;
+    constexpr float kGlobalCoolRatio = 0.015f;
     constexpr float kRoomTemp = 20.f;
     constexpr float kKelvinOffset      = 273.15f;
     constexpr float kMinKelvin         = 50.0f;
@@ -250,12 +250,12 @@ void Engine::updateCombustion(World &world){
             if(isOxidizer(x, y - 1));
             else if(isOxidizer(x - 1, y));
             else if(isOxidizer(x + 1, y));
-            else if(isOxidizer(x, y - 1));
+            else if(isOxidizer(x, y + 1));
             else continue;
 
             world.heatCell(x, y, chem.heatOutput, chem.flameTemp, m_frame);
 
-            if (chem.byproduct != Matters::Type::Count && dist(m_rng) < 0.15f) {
+            if (chem.byproduct != Matters::Type::Count && dist(m_rng) < 0.12f) {
                 world.changeCell(oxidizerX, oxidizerY, chem.byproduct, m_frame);
                 world.heatCell(
                     oxidizerX, oxidizerY, chem.flameTemp, chem.flameTemp, m_frame

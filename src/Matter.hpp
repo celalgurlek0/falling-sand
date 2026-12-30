@@ -10,7 +10,7 @@ namespace Matters {
         Sand, 
         Stone, 
         Water, 
-        Steam, Lava, Obsidian, Smoke, Wood, Fire, 
+        Steam, Lava, Obsidian, Smoke, Wood, 
         Count 
     };
 
@@ -78,7 +78,6 @@ namespace Matters {
         {  -1}, // Obsidian
         { 180}, // Smoke
         {  -1}, // Wood
-        {  45}  // Fire
     }};
 
     inline constexpr std::array<MechanicalProps, static_cast<size_t>(Type::Count)> kMechanicalTable = {{
@@ -92,7 +91,6 @@ namespace Matters {
         {   2.600f,    1.00f,    1.00f,     0.00f,         0 }, // Obsidian
         {   0.008f,    0.00f,    0.00f,     1.00f,         0 }, // Smoke
         {   0.700f,    1.00f,    1.00f,     0.00f,         0 }, // Wood
-        {   0.005f,    0.00f,    0.00f,     1.00f,         0 }  // Fire (geçici)
     }};
     inline constexpr std::array<ThermalProps, static_cast<size_t>(Type::Count)> kThermalTable = {{
         // baseTemp, specHeat,  cond,       onCool,                  onHeat
@@ -105,7 +103,6 @@ namespace Matters {
         {    20.0f,    1.00f,  0.35f,  kNoCoolChange,           kNoHeatChange           }, // Obsidian
         {   250.0f,    0.80f,  0.05f,  kNoCoolChange,           kNoHeatChange           }, // Smoke
         {    20.0f,    1.70f,  0.08f,  kNoCoolChange,           kNoHeatChange           }, // Wood
-        {   600.0f,    1.00f,  0.20f,  kNoCoolChange,           kNoHeatChange           }  // Fire
     }};
     inline constexpr std::array<ColorPalette, static_cast<size_t>(Type::Count)> kColorTable = {{
         { {{ BLACK }}, 1 }, // Empty
@@ -117,7 +114,6 @@ namespace Matters {
         { {{ { 24, 18, 36,255}, { 34, 24, 52,255}, { 16, 12, 24,255}, { 46, 32, 68,255} }}, 4 }, // Obsidian
         { {{ { 65, 65, 68,190}, { 82, 82, 86,170}, { 50, 50, 54,205}, { 98, 98,102,155} }}, 4 }, // Smoke
         { {{ {138, 90, 43,255}, {122, 78, 36,255}, {154,102, 50,255}, {108, 68, 30,255} }}, 4 }, // Wood
-        { {{ {255,215, 40,240}, {255,130, 15,235}, {255, 65,  5,225}, {225, 30,  0,210} }}, 4 }  // Fire
     }};
 
     inline constexpr ChemicalProps kInertChemical{ 
@@ -135,7 +131,6 @@ namespace Matters {
         kInertChemical, // Obsidian
         kInertChemical, // Smoke
         {      300.0f,    1.0f,     0.005f,   50.0f,      900.0f,    false,  Type::Smoke,  Type::Air   }, // Wood
-        kInertChemical  // Fire 
     }};
 
     inline const Props& getProps(Type type) {

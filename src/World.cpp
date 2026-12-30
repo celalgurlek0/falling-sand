@@ -122,8 +122,7 @@ void World::consumeFuel(int x, int y, float deltaFuel, uint32_t frame){
 void World::handleDeadCell(int x, int y){
     const Cells::Cell& cell = m_grid[getIndexAt(x, y)];
     if(cell.life_frame != 0) return;
-
-    if(cell.type == Matters::Type::Fire) {setCell(x, y, Matters::Type::Smoke); return;}
+    
     setCell(x, y, Matters::Type::Air);
 }
 

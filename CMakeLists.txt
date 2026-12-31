@@ -24,8 +24,10 @@ add_executable(falling_sand
     src/Cell.hpp
     src/Matter.hpp
     src/Painter.hpp
-    src/Toolbar.cpp
-    src/Toolbar.hpp
+    src/ui/Toolbar.cpp
+    src/ui/Toolbar.hpp
+    src/ui/SelectionPanel.hpp
+    src/ui/Button.hpp
 )
 
 target_link_libraries(falling_sand PRIVATE raylib)

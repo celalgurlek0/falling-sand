@@ -2,7 +2,7 @@
 #include "Engine.hpp"
 #include "World.hpp"
 #include "Matter.hpp"
-#include "Toolbar.hpp"
+#include "ui/Toolbar.hpp"
 #include <algorithm> 
 
 namespace {
@@ -37,14 +37,6 @@ void heatCircle(World& world, int cx, int cy, int radius, uint32_t frame) {
     }
 }
 
-enum class PaintMode : uint8_t{
-    Paint,
-    Erase,
-    Heat
-};
-
-constexpr int kMaxSimSpeed = 8; 
-
 int main() {
 
     InitWindow(
@@ -66,8 +58,6 @@ int main() {
     Toolbar toolbar(kSimWidth * kScale, kSidebarWidth, kSimHeight * kScale);
     ToolState toolState =  ToolState();
     
-    PaintMode paintMode = PaintMode::Paint;
-
     while (!WindowShouldClose()) {
         if (IsKeyPressed(KEY_ONE))   toolState.leftHand = Matters::Type::Wood;
         if (IsKeyPressed(KEY_TWO))   toolState.leftHand = Matters::Type::Sand;
@@ -75,11 +65,11 @@ int main() {
         if (IsKeyPressed(KEY_FOUR))  toolState.leftHand = Matters::Type::Lava;
         if (IsKeyPressed(KEY_FIVE))  toolState.leftHand = Matters::Type::Stone;
 
-        if (IsKeyPressed(KEY_E))     paintMode = PaintMode::Heat;
-        if (IsKeyPressed(KEY_Q))     paintMode = PaintMode::Paint;
+        if (IsKeyPressed(KEY_P))     toolState.tool = Tool::Pencil;
+        if (IsKeyPressed(KEY_H))     toolState.tool = Tool::Lighter;
 
-        if (IsKeyPressed(KEY_W)) { if(toolState.simSpeed < kMaxSimSpeed) toolState.simSpeed++; }
-        if (IsKeyPressed(KEY_S)) { if(toolState.simSpeed > 1) toolState.simSpeed--; }
+        if (IsKeyPressed(KEY_UP))   { if(toolState.simSpeed < 8) toolState.simSpeed++; }
+        if (IsKeyPressed(KEY_DOWN)) { if(toolState.simSpeed > 1) toolState.simSpeed--; }
         if (IsKeyPressed(KEY_SPACE)) toolState.isSimActive = !toolState.isSimActive;
 
         const float wheel = GetMouseWheelMove();
@@ -99,11 +89,11 @@ int main() {
 
         if (world.isInBound(gx, gy)) {
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-                switch (paintMode){
-                case PaintMode::Paint:
+                switch (toolState.tool){
+                case Tool::Pencil:
                     paintCircle(world, gx, gy, toolState.brushRadius, toolState.leftHand);
                     break;
-                case PaintMode::Heat:
+                case Tool::Lighter:
                     heatCircle(world, gx, gy, toolState.brushRadius, engine.getFrame());
                     break;
                 default:

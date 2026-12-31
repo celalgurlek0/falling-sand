@@ -1,7 +1,15 @@
 #pragma once
 #include "raylib.h"
-#include "Matter.hpp"
+#include "SelectionPanel.hpp"
+#include "../Matter.hpp"
 #include <cstddef>
+
+enum class Tool : uint8_t{
+    Pencil,
+    Eraser,
+    Lighter,
+    Count
+};
 
 struct ToolState {
     Matters::Type leftHand = Matters::Type::Sand;
@@ -10,6 +18,8 @@ struct ToolState {
     int brushRadius = 3;
     int simSpeed = 1;
     bool isSimActive = true;
+
+    Tool tool = Tool::Pencil;
 };
 
 class Toolbar {
@@ -24,19 +34,15 @@ private:
     int m_width;
     int m_height;
 
-    int m_cols = 1;
-    int m_rows = 1;
-    float m_gridStartX = 0.0f;
-    float m_gridStartY = 0.0f;
+    SelectionPanel matterPanel;
+    Matters::Type m_hoveredMatter = Matters::Type::Count;
 
-    Rectangle m_matterPanelBg{};
     Rectangle m_leftHandedMatterLabelBg{};
     Rectangle m_rightHandedMatterLabelBg{};
 
-    Matters::Type m_hoveredMatter = Matters::Type::Count;
-
-    Rectangle getButtonRect(size_t index) const;
-
-    void drawMatterSelectionPanel(const ToolState& state) const;
-    void drawSelectedMatterLabel(const ToolState& state) const;
+    SelectionPanel toolPanel;
+    
+    SelectionPanel runPanel;
+    Rectangle m_speedLabel{};
+    void drawLabel(Rectangle rect, const char* label, Color color) const;
 };

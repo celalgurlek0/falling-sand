@@ -2,7 +2,15 @@
 #include "Engine.hpp"
 #include "World.hpp"
 #include "Matter.hpp"
+#include "Toolbar.hpp"
 #include <algorithm> 
+
+namespace {
+    constexpr int kSimWidth = 240;
+    constexpr int kSimHeight = 160;
+    constexpr int kScale = 4;
+    constexpr int kSidebarWidth = 200;
+}
 
 void paintCircle(World& world, int cx, int cy, int radius, Matters::Type type) {
     for (int dy = -radius; dy <= radius; dy++) {
@@ -38,11 +46,12 @@ enum class PaintMode : uint8_t{
 constexpr int kMaxSimSpeed = 8; 
 
 int main() {
-    constexpr int kSimWidth = 240;
-    constexpr int kSimHeight = 160;
-    constexpr int kScale = 4;
 
-    InitWindow(kSimWidth * kScale, kSimHeight * kScale, "Falling Sand - C++");
+    InitWindow(
+        (kSimWidth * kScale) + kSidebarWidth, 
+        kSimHeight * kScale, 
+        "Falling Sand - C++"
+    );
     SetTargetFPS(60);
 
     Image canvas = GenImageColor(kSimWidth, kSimHeight, BLANK);
@@ -53,36 +62,36 @@ int main() {
     
     World world(kSimWidth, kSimHeight);
     Engine engine(kSimWidth, kSimHeight);
+
+    Toolbar toolbar(kSimWidth * kScale, kSidebarWidth, kSimHeight * kScale);
+    ToolState toolState =  ToolState();
     
-    Matters::Type leftHand = Matters::Type::Sand;
     PaintMode paintMode = PaintMode::Paint;
-    
-    int brushRadius = 3;
-    int simSpeed = 1;
-    bool isSimActive = true;
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_ONE))   leftHand = Matters::Type::Wood;
-        if (IsKeyPressed(KEY_TWO))   leftHand = Matters::Type::Sand;
-        if (IsKeyPressed(KEY_THREE)) leftHand = Matters::Type::Water;
-        if (IsKeyPressed(KEY_FOUR))  leftHand = Matters::Type::Lava;
-        if (IsKeyPressed(KEY_FIVE))  leftHand = Matters::Type::Stone;
+        if (IsKeyPressed(KEY_ONE))   toolState.leftHand = Matters::Type::Wood;
+        if (IsKeyPressed(KEY_TWO))   toolState.leftHand = Matters::Type::Sand;
+        if (IsKeyPressed(KEY_THREE)) toolState.leftHand = Matters::Type::Water;
+        if (IsKeyPressed(KEY_FOUR))  toolState.leftHand = Matters::Type::Lava;
+        if (IsKeyPressed(KEY_FIVE))  toolState.leftHand = Matters::Type::Stone;
 
         if (IsKeyPressed(KEY_E))     paintMode = PaintMode::Heat;
         if (IsKeyPressed(KEY_Q))     paintMode = PaintMode::Paint;
 
-        if (IsKeyPressed(KEY_W)) { if(simSpeed < kMaxSimSpeed) simSpeed++; }
-        if (IsKeyPressed(KEY_S)) { if(simSpeed > 1) simSpeed--; }
-        if (IsKeyPressed(KEY_SPACE)) isSimActive = !isSimActive;
+        if (IsKeyPressed(KEY_W)) { if(toolState.simSpeed < kMaxSimSpeed) toolState.simSpeed++; }
+        if (IsKeyPressed(KEY_S)) { if(toolState.simSpeed > 1) toolState.simSpeed--; }
+        if (IsKeyPressed(KEY_SPACE)) toolState.isSimActive = !toolState.isSimActive;
 
         const float wheel = GetMouseWheelMove();
         if (wheel != 0.0f) {
-            brushRadius = std::clamp(brushRadius + static_cast<int>(wheel), 0, 25);
+            toolState.brushRadius = std::clamp(toolState.brushRadius + static_cast<int>(wheel), 0, 25);
         }
 
-        for (int step = 1; step <= simSpeed; step++){
-            if(isSimActive) engine.run(world);
+        for (int step = 1; step <= toolState.simSpeed; step++){
+            if(toolState.isSimActive) engine.run(world);
         }
+
+        toolbar.update(toolState);
 
         const Vector2 mouse = GetMousePosition();
         const int gx = static_cast<int>(mouse.x) / kScale;
@@ -92,17 +101,17 @@ int main() {
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
                 switch (paintMode){
                 case PaintMode::Paint:
-                    paintCircle(world, gx, gy, brushRadius, leftHand);
+                    paintCircle(world, gx, gy, toolState.brushRadius, toolState.leftHand);
                     break;
                 case PaintMode::Heat:
-                    heatCircle(world, gx, gy, brushRadius, engine.getFrame());
+                    heatCircle(world, gx, gy, toolState.brushRadius, engine.getFrame());
                     break;
                 default:
                     break;
                 }
             }
             else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-                paintCircle(world, gx, gy, brushRadius, Matters::Type::Air);
+                paintCircle(world, gx, gy, toolState.brushRadius, toolState.rightHand);
             }
         }
 
@@ -111,13 +120,16 @@ int main() {
         ClearBackground(BLACK);
         DrawTextureEx(screenTex, { 0.0f, 0.0f }, 0.0f, static_cast<float>(kScale), WHITE);
 
-        DrawCircleLines(
-            static_cast<int>(mouse.x),
-            static_cast<int>(mouse.y),
-            static_cast<float>(brushRadius * kScale),
-            Fade(WHITE, 0.5f)
-        );
+        if(world.isInBound(gx, gy)){
+            DrawCircleLines(
+                static_cast<int>(mouse.x),
+                static_cast<int>(mouse.y),
+                static_cast<float>(toolState.brushRadius * kScale),
+                Fade(WHITE, 0.5f)
+            );
+        }
 
+        toolbar.draw(toolState);
         EndDrawing();
     }
 

@@ -139,7 +139,7 @@ namespace Icons {
         const float cellW = rect.width / static_cast<float>(kGrid);
         const float cellH = rect.height / static_cast<float>(kGrid);
         const uint32_t seed = static_cast<uint32_t>(type) + 1u;
-        const bool isGas = Matters::getMechanical(type).baseDensity < 0.05f;
+
         for (int gy = 0; gy < kGrid; ++gy) {
             for (int gx = 0; gx < kGrid; ++gx) {
                 const uint32_t h = hashCell(static_cast<uint32_t>(gx), static_cast<uint32_t>(gy), seed);

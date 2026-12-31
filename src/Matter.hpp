@@ -115,6 +115,10 @@ namespace Matters {
         { {{ { 65, 65, 68,190}, { 82, 82, 86,170}, { 50, 50, 54,205}, { 98, 98,102,155} }}, 4 }, // Smoke
         { {{ {138, 90, 43,255}, {122, 78, 36,255}, {154,102, 50,255}, {108, 68, 30,255} }}, 4 }, // Wood
     }};
+    inline constexpr std::array<const char*, static_cast<size_t>(Type::Count)> kNameTable = {
+        "Air", "Sand", "Stone", "Water", "Steam", "Lava", "Obsidian", "Smoke", "Wood"
+    };
+
 
     inline constexpr ChemicalProps kInertChemical{ 
         kNoIgnition, 0.0f, 0.0f, 0.0f, 0.0f, false, Type::Count, Type::Count 
@@ -147,5 +151,8 @@ namespace Matters {
     }
     inline const ColorPalette& getColors(Type type) {
         return kColorTable[static_cast<size_t>(type)];
+    }
+    inline const char* getName(Type type) {
+        return kNameTable[static_cast<size_t>(type)];
     }
 }

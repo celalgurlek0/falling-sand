@@ -30,9 +30,13 @@ private:
     float m_gridStartY = 0.0f;
 
     Rectangle m_matterPanelBg{};
-    Rectangle m_matterLabelBg{};
+    Rectangle m_leftHandedMatterLabelBg{};
+    Rectangle m_rightHandedMatterLabelBg{};
 
     Matters::Type m_hoveredMatter = Matters::Type::Count;
 
     Rectangle getButtonRect(size_t index) const;
+
+    void drawMatterSelectionPanel(const ToolState& state) const;
+    void drawSelectedMatterLabel(const ToolState& state) const;
 };

@@ -2,6 +2,8 @@
 #include "Matter.hpp"
 
 namespace {
+    constexpr size_t kMatterCount = static_cast<size_t>(Matters::Type::Count);
+
     constexpr float kMargin     = 8.0f;  
     constexpr float kPadding    = 12.0f; 
     constexpr float kRoundness  = 0.15f; 
@@ -10,7 +12,7 @@ namespace {
     constexpr float kButtonW    = 25.0f;
     constexpr float kButtonH    = 25.0f;
 
-    constexpr size_t kMatterCount = static_cast<size_t>(Matters::Type::Count);
+    constexpr float kLabelH     = 25.0f;
 }
 
 Toolbar::Toolbar(int startX, int w, int h)
@@ -35,11 +37,18 @@ Toolbar::Toolbar(int startX, int w, int h)
     m_gridStartX = m_matterPanelBg.x + (m_matterPanelBg.width - gridW) * 0.5f;
     m_gridStartY = m_matterPanelBg.y + kPadding;
 
-    m_matterLabelBg = {
+    m_leftHandedMatterLabelBg = {
         m_matterPanelBg.x,
-        m_matterPanelBg.y + gridH + (2 * kPadding) + kMargin,
+        m_matterPanelBg.y + m_matterPanelBg.height + kMargin,
         panelW,
-        20.0f
+        kLabelH
+    };
+
+    m_rightHandedMatterLabelBg = {
+        m_matterPanelBg.x,
+        m_leftHandedMatterLabelBg.y + kLabelH + kMargin,
+        panelW,
+        kLabelH
     };
 }
 
@@ -71,6 +80,7 @@ void Toolbar::update(ToolState& state)
                 state.leftHand = m_hoveredMatter;
             else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT)) 
                 state.rightHand = m_hoveredMatter;
+            return;
         }
     }
 }
@@ -82,6 +92,12 @@ void Toolbar::draw(const ToolState& state) const{
     };
     DrawRectangleRec(bg, { 30, 30, 34, 255 });
 
+    drawMatterSelectionPanel(state);
+    drawSelectedMatterLabel(state);
+}
+
+void Toolbar::drawMatterSelectionPanel(const ToolState &state) const
+{
     DrawRectangleRounded(m_matterPanelBg, kRoundness, kSegments, { 20, 20, 23, 255 });
     DrawRectangleRoundedLinesEx(m_matterPanelBg, kRoundness, kSegments, 1.5f, { 60, 60, 68, 255 });
 
@@ -100,19 +116,37 @@ void Toolbar::draw(const ToolState& state) const{
         DrawRectangleRec(hoverRect, { 0, 0, 0, 120 });
     }
 
-    const Rectangle selectedRect = getButtonRect(static_cast<size_t>(state.leftHand));
-    DrawRectangleLinesEx(selectedRect, 2.0f, WHITE);
+    const Rectangle leftHandSelectedRect = getButtonRect(static_cast<size_t>(state.leftHand));
+    DrawRectangleLinesEx(leftHandSelectedRect, 2.0f, WHITE);
+    const Rectangle rightHandSelectedRect = getButtonRect(static_cast<size_t>(state.rightHand));
+    DrawRectangleLinesEx(rightHandSelectedRect, 2.0f, GOLD);
+}
 
+void Toolbar::drawSelectedMatterLabel(const ToolState &state) const
+{
     const Matters::Type labelType =
         (m_hoveredMatter != Matters::Type::Count) ? m_hoveredMatter : state.leftHand;
 
-    DrawRectangleRounded(m_matterLabelBg, kRoundness, kSegments, { 20, 20, 23, 255 });
-    DrawRectangleRoundedLinesEx(m_matterLabelBg, kRoundness, kSegments, 1.5f, { 60, 60, 68, 255 });
+    DrawRectangleRounded(m_leftHandedMatterLabelBg, kRoundness, kSegments, { 20, 20, 23, 255 });
+    DrawRectangleRoundedLinesEx(m_leftHandedMatterLabelBg, kRoundness, kSegments, 1.5f, WHITE);
 
+    const char* leftLabel = TextFormat("Left Hand: %s", Matters::getName(labelType));
     DrawText(
-        Matters::getName(labelType),
-        static_cast<int>(m_matterLabelBg.x + 5.f),
-        static_cast<int>(m_matterLabelBg.y + 5.f),
+        leftLabel,
+        static_cast<int>(m_leftHandedMatterLabelBg.x + 5.f),
+        static_cast<int>(m_leftHandedMatterLabelBg.y + 5.f),
+        14,
+        LIGHTGRAY
+    );
+
+    DrawRectangleRounded(m_rightHandedMatterLabelBg, kRoundness, kSegments, { 20, 20, 23, 255 });
+    DrawRectangleRoundedLinesEx(m_rightHandedMatterLabelBg, kRoundness, kSegments, 1.5f, GOLD);
+
+    const char* rightLabel = TextFormat("Right Hand: %s", Matters::getName(state.rightHand));
+    DrawText(
+        rightLabel,
+        static_cast<int>(m_rightHandedMatterLabelBg.x + 5.f),
+        static_cast<int>(m_rightHandedMatterLabelBg.y + 5.f),
         14,
         LIGHTGRAY
     );

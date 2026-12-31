@@ -28,6 +28,7 @@ add_executable(falling_sand
     src/ui/Toolbar.hpp
     src/ui/SelectionPanel.hpp
     src/ui/Button.hpp
+    src/ui/Icons.hpp
     src/ui/Slider.hpp
 )
 

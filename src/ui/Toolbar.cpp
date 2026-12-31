@@ -1,5 +1,6 @@
 #include "Toolbar.hpp"
 #include "../Matter.hpp"
+#include <array>
 
 namespace {
     constexpr size_t kMatterCount = static_cast<size_t>(Matters::Type::Count);
@@ -15,6 +16,19 @@ namespace {
     constexpr int kMaxSimSpeed    = 8;
     constexpr int kMinBrushRadius = 0;
     constexpr int kMaxBrushRadius = 25;
+
+    constexpr Color kToolButtonBg = { 42, 42, 50, 255 };
+
+    constexpr std::array<Icon, kToolCount> kToolIcons = {
+        Icon::Pencil,
+        Icon::Eraser,
+        Icon::Lighter
+    };
+    constexpr std::array<Icon, 3> kRunIcons = {
+        Icon::Minus,
+        Icon::Pause,
+        Icon::Plus
+    };
 }
 
 Toolbar::Toolbar(int startX, int w, int h) :   
@@ -86,22 +100,20 @@ Toolbar::Toolbar(int startX, int w, int h) :
     for (size_t i = 0; i < kMatterCount; ++i) {
         const auto type = static_cast<Matters::Type>(i);
         const Rectangle rect = matterPanel.getRect(i);
-        Color color = Matters::getColors(type).colors[0];
-        color.a = 255; 
-        
-        Button button(color, rect);
+
+        Button button(type, rect);
         matterPanel.addButton(button);
     }
     for (size_t i = 0; i < kToolCount; ++i) {
         const Rectangle rect = toolPanel.getRect(i);
         
-        Button button(WHITE, rect);
+        Button button(kToolButtonBg, rect, kToolIcons[i]);
         toolPanel.addButton(button);
     }
     for (size_t i = 0; i < 3; ++i) {
         const Rectangle rect = runPanel.getRect(i);
         
-        Button button(WHITE, rect);
+        Button button(kToolButtonBg, rect, kRunIcons[i]);
         runPanel.addButton(button);
     }
 }
@@ -152,6 +164,7 @@ void Toolbar::update(ToolState& state)
     }
 
     m_brushSlider.update(mouse, state.brushRadius);
+    runPanel.buttons[1].icon = state.isSimActive ? Icon::Pause : Icon::Play;
 
     matterPanel.selectButton(static_cast<int>(state.leftHand), WHITE);
     matterPanel.selectButton(static_cast<int>(state.rightHand), GOLD);

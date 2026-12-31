@@ -93,6 +93,8 @@ int main() {
                 case Tool::Pencil:
                     paintCircle(world, gx, gy, toolState.brushRadius, toolState.leftHand);
                     break;
+                case Tool::Eraser:
+                    paintCircle(world, gx, gy, toolState.brushRadius, Matters::Type::Air);
                 case Tool::Lighter:
                     heatCircle(world, gx, gy, toolState.brushRadius, engine.getFrame());
                     break;

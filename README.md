@@ -38,23 +38,22 @@ There is no `Fire` material type. Fire emerges whenever **Fuel**, **Ignition Tem
 
 ![Hydrostatic Pressure, Sedimentation & Archimedes Rise](docs/fluids.gif)
 
-## Controls
+## Shortcuts
 
-| Key / Mouse   | Action                                  |
-| ------------- | --------------------------------------- |
-| `1`           | Wood                                    |
-| `2`           | Sand                                    |
-| `3`           | Water                                   |
-| `4`           | Lava                                    |
-| `5`           | Stone                                   |
-| `Q`           | Paint mode                              |
-| `E`           | Heat / Torch mode (apply pure heat)     |
-| `W` / `S`     | Increase / decrease sim speed (`1x–8x`) |
-| `Space`       | Pause / resume simulation               |
-| `Mouse Wheel` | Adjust brush radius                     |
-| `Left Click`  | Apply active tool (Paint / Heat)        |
-| `Right Click` | Erase (replace with Air)                |
-| `ESC`         | Exit                                    |
+All materials, tools, brush size, and simulation speed can be controlled directly from the right-side toolbar panel, or with the shortcuts below:
+
+| Key / Mouse | Action |
+| --- | --- |
+| `1` – `5` | Quick-select left-hand material (`Wood`, `Sand`, `Water`, `Lava`, `Stone`) |
+| `P` | Pencil tool |
+| `H` | Lighter / Heat tool (apply pure heat) |
+| `↑` / `↓` | Increase / decrease simulation speed (`1x–8x`) |
+| `Space` | Pause / resume simulation |
+| `Mouse Wheel` | Adjust brush radius (`0–25`) |
+| `Left Click` (canvas) | Apply active tool (`Pencil` / `Eraser` / `Lighter`) |
+| `Right Click` (canvas) | Paint right-hand material (defaults to `Air`) |
+| `Left` / `Right Click` (palette) | Assign left-hand (white) / right-hand (gold) material |
+| `ESC` | Exit |
 
 ## Architecture
 
@@ -63,6 +62,7 @@ There is no `Fire` material type. Fire emerges whenever **Fuel**, **Ignition Tem
 - `src/Painter.hpp` — Temperature-driven blackbody thermal glow renderer
 - `src/World.*` — Grid storage, pixel buffer, phase transformations, and fuel/heat helpers
 - `src/Engine.*` — Independent physics passes: pressure field, unified movement, combustion, and heat diffusion
+- `src/ui/` — Interactive right-side toolbar (`Toolbar`, `SelectionPanel`, `Button`, `Slider`, procedural `Icons`)
 - `src/main.cpp` — Window setup, input/tool handling, sub-stepped simulation loop, and raylib rendering
 - `tools/` — Headless physics verification tests (`physics_tests.cpp`) and automated GIF showcase bot (`gif_bot.cpp`, `make_gifs.py`)
 

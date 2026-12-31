@@ -10,8 +10,11 @@ namespace {
     constexpr float kButtonH    = 25.0f;
 
     constexpr float kLabelH     = 30.0f;
+    constexpr float kSliderH    = 30.0f;
 
-    constexpr int kMaxSimSpeed  = 8;
+    constexpr int kMaxSimSpeed    = 8;
+    constexpr int kMinBrushRadius = 0;
+    constexpr int kMaxBrushRadius = 25;
 }
 
 Toolbar::Toolbar(int startX, int w, int h) :   
@@ -61,6 +64,21 @@ Toolbar::Toolbar(int startX, int w, int h) :
     m_speedLabel = {
         matterPanel.x,
         runPanel.y + runPanel.getHight() + kMargin,
+        panelW,
+        kLabelH
+    };
+
+    m_brushSlider = Slider(
+        matterPanel.x,
+        m_speedLabel.y + kLabelH + (3 * kMargin),
+        panelW,
+        kSliderH,
+        kMinBrushRadius,
+        kMaxBrushRadius
+    );
+    m_brushLabel = {
+        matterPanel.x,
+        m_brushSlider.bg.y + kSliderH + kMargin,
         panelW,
         kLabelH
     };
@@ -133,6 +151,8 @@ void Toolbar::update(ToolState& state)
         }
     }
 
+    m_brushSlider.update(mouse, state.brushRadius);
+
     matterPanel.selectButton(static_cast<int>(state.leftHand), WHITE);
     matterPanel.selectButton(static_cast<int>(state.rightHand), GOLD);
     toolPanel.selectButton(static_cast<int>(state.tool), WHITE);
@@ -156,6 +176,9 @@ void Toolbar::draw(const ToolState& state) const{
     const char* speedLabel = state.isSimActive ? TextFormat("x%d", state.simSpeed) : "Paused";
     Color color = state.isSimActive ? WHITE : RED;
     drawLabel(m_speedLabel, speedLabel, color);
+
+    m_brushSlider.draw(state.brushRadius);
+    drawLabel(m_brushLabel, TextFormat("Brush: %d", state.brushRadius), WHITE);
 }
 
 void Toolbar::drawLabel(Rectangle rect, const char *label, Color color) const

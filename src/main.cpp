@@ -87,7 +87,7 @@ int main() {
         const int gx = static_cast<int>(mouse.x) / kScale;
         const int gy = static_cast<int>(mouse.y) / kScale;
 
-        if (world.isInBound(gx, gy)) {
+        if (world.isInBound(gx, gy) && !toolbar.isInteracting()) {
             if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
                 switch (toolState.tool){
                 case Tool::Pencil:

@@ -28,6 +28,7 @@ add_executable(falling_sand
     src/ui/Toolbar.hpp
     src/ui/SelectionPanel.hpp
     src/ui/Button.hpp
+    src/ui/Slider.hpp
 )
 
 target_link_libraries(falling_sand PRIVATE raylib)

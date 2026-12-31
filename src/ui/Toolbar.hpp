@@ -1,6 +1,7 @@
 #pragma once
 #include "raylib.h"
 #include "SelectionPanel.hpp"
+#include "Slider.hpp"
 #include "../Matter.hpp"
 #include <cstddef>
 
@@ -28,6 +29,7 @@ public:
 
     void update(ToolState& state);
     void draw(const ToolState& state) const;
+    bool isInteracting() const { return m_brushSlider.isDragging; }
 
 private:
     int m_startX;
@@ -44,5 +46,9 @@ private:
     
     SelectionPanel runPanel;
     Rectangle m_speedLabel{};
+
+    Slider m_brushSlider{};
+    Rectangle m_brushLabel{};
+
     void drawLabel(Rectangle rect, const char* label, Color color) const;
 };
